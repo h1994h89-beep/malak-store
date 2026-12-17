@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>إدارة Malak Store</title>
+  <meta name="theme-color" content="#111827" />
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #d9775d;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; padding-bottom: 60px; }
+    .container { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    h1 { font-size: 1.15rem; }
+    h2 { font-size: 1rem; margin-bottom: 12px; }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    label { font-size: 0.85rem; font-weight: 600; color: var(--text); }
+    input, select {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: 0.92rem; background: #fff;
+    }
+    .btn {
+      border: none; border-radius: 10px; padding: 11px 14px;
+      font-size: 0.9rem; font-weight: 700; cursor: pointer; width: 100%;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-dark { background: #111827; color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; width: auto; padding: 7px 12px; font-size: 0.8rem; }
+    .btn-logout { background: #e5e7eb; color: var(--text); width: auto; padding: 7px 12px; font-size: 0.8rem; }
+    .status { font-size: 0.85rem; margin-top: 8px; min-height: 20px; }
+    .item-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .item-row:last-child { border-bottom: none; }
+    .item-info { display: flex; align-items: center; gap: 10px; }
+    .item-thumb { width: 52px; height: 66px; object-fit: cover; border-radius: 8px; background: #eee; }
+    .item-title { font-size: 0.9rem; font-weight: 700; }
+    .item-sub { font-size: 0.78rem; color: var(--muted); }
+    .preview-img { width: 110px; height: 140px; object-fit: cover; border-radius: 10px; margin-top: 8px; display: none; border: 1px solid var(--border); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="card" id="loginSection">
+      <h1>تسجيل دخول الإدارة — Malak Store</h1>
+      <p class="item-sub" style="margin: 8px 0 14px;">أدخل البريد الإلكتروني وكلمة المرور الخاصة باللوحة.</p>
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginEmail">البريد الإلكتروني</label>
+          <input type="email" id="loginEmail" required placeholder="malakstore2017@gmail.com" />
+        </div>
+        <div class="field">
+          <label for="loginPassword">كلمة المرور</label>
+          <input type="password" id="loginPassword" required placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn btn-dark">دخول إلى اللوحة</button>
+        <div class="status" id="loginStatus"></div>
+      </form>
+    </section>
+
+    <section id="dashboardSection" class="hidden">
+      <div class="card top-bar" style="margin-bottom: 16px;">
+        <div>
+          <h1>لوحة تحكم Malak Store</h1>
+          <span class="item-sub" id="adminEmailLabel"></span>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <a href="./index.html" style="font-size: 0.82rem; color: var(--accent); font-weight: 700; text-decoration: none;">عرض المتجر</a>
+          <button type="button" class="btn btn-logout" id="logoutBtn">خروج</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 16px;">
+        <h2>إعدادات الواتساب والتوصيل</h2>
+        <form id="settingsForm">
+          <div class="field">
+            <label for="whatsappInput">رقم الواتساب (مع رمز الدولة، مثال: 9647700000000)</label>
+            <input type="text" id="whatsappInput" required placeholder="9647700000000" />
+          </div>
+          <div class="field">
+            <label for="deliveryInput">عبارة التوصيل</label>
+            <input type="text" id="deliveryInput" placeholder="توصيل للكوت وجميع المحافظات" />
+          </div>
+          <button type="submit" class="btn btn-dark">حفظ الإعدادات</button>
+          <div class="status" id="settingsStatus"></div>
+        </form>
+      </div>
+
+      <div class="card" style="margin-bottom: 16px;">
+        <h2>إضافة موديل جديد</h2>
+        <form id="productForm">
+          <div class="field">
+            <label for="prodName">اسم الموديل</label>
+            <input type="text" id="prodName" required placeholder="مثال: فستان شيفون مطرز" />
+          </div>
+          <div class="field">
+            <label for="prodPrice">السعر</label>
+            <input type="text" id="prodPrice" required placeholder="مثال: 35,000 د.ع" />
+          </div>
+          <div class="field">
+            <label for="prodCategory">القسم</label>
+            <select id="prodCategory">
+              <option value="فساتين">فساتين</option>
+              <option value="عبايات">عبايات</option>
+              <option value="أطقم">أطقم</option>
+              <option value="ملابس يومية">ملابس يومية</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="prodSizes">القياسات</label>
+            <input type="text" id="prodSizes" placeholder="مثال: S, M, L, XL" />
+          </div>
+          <div class="field">
+            <label for="prodColors">الألوان</label>
+            <input type="text" id="prodColors" placeholder="مثال: وردي، أبيض" />
+          </div>
+          <div class="field">
+            <label for="prodImageFile">صورة الموديل من الموبايل</label>
+            <input type="file" id="prodImageFile" accept="image/*" />
+            <img id="imagePreview" class="preview-img" alt="معاينة الصورة" />
+          </div>
+          <button type="submit" class="btn btn-primary" id="saveProdBtn">نشر الموديل الآن</button>
+          <div class="status" id="productStatus"></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>المنتجات المنشورة (<span id="prodCount">0</span>)</h2>
+        <div id="adminProductsList">جاري التحميل...</div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore, collection, addDoc, deleteDoc, doc, setDoc, getDoc,
+      onSnapshot, query, orderBy, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDogdNVIMZwUY5c78yblImWejXEesifClM",
+      authDomain: "malak-store-c2800.firebaseapp.com",
+      projectId: "malak-store-c2800",
+      storageBucket: "malak-store-c2800.firebasestorage.app",
+      messagingSenderId: "692723833629",
+      appId: "1:692723833629:web:24f65d55a42ce457905ff4",
+      measurementId: "G-74B1WDZ8C9"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const loginSection = document.getElementById("loginSection");
+    const dashboardSection = document.getElementById("dashboardSection");
+    const loginForm = document.getElementById("loginForm");
+    const loginStatus = document.getElementById("loginStatus");
+    const adminEmailLabel = document.getElementById("adminEmailLabel");
+    const logoutBtn = document.getElementById("logoutBtn");
+
+    const settingsForm = document.getElementById("settingsForm");
+    const whatsappInput = document.getElementById("whatsappInput");
+    const deliveryInput = document.getElementById("deliveryInput");
+    const settingsStatus = document.getElementById("settingsStatus");
+
+    const productForm = document.getElementById("productForm");
+    const prodImageFile = document.getElementById("prodImageFile");
+    const imagePreview = document.getElementById("imagePreview");
+    const productStatus = document.getElementById("productStatus");
+    const saveProdBtn = document.getElementById("saveProdBtn");
+    const adminProductsList = document.getElementById("adminProductsList");
+    const prodCount = document.getElementById("prodCount");
+
+    let compressedImageDataUrl = "";
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        loginSection.classList.add("hidden");
+        dashboardSection.classList.remove("hidden");
+        adminEmailLabel.textContent = user.email;
+        await loadSettings();
+        listenToProducts();
+      } else {
+        loginSection.classList.remove("hidden");
+        dashboardSection.classList.add("hidden");
+      }
+    });
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginStatus.textContent = "جاري التحقق...";
+      try {
+        await signInWithEmailAndPassword(
+          auth,
+          document.getElementById("loginEmail").value.trim(),
+          document.getElementById("loginPassword").value
+        );
+        loginStatus.textContent = "";
+      } catch (err) {
+        loginStatus.textContent = "تعذر تسجيل الدخول: تأكد من البريد الإلكتروني وكلمة المرور.";
+      }
+    });
+
+    logoutBtn.addEventListener("click", () => signOut(auth));
+
+    async function loadSettings() {
+      const snap = await getDoc(doc(db, "settings", "store"));
+      if (snap.exists()) {
+        const data = snap.data();
+        whatsappInput.value = data.whatsapp || "";
+        deliveryInput.value = data.deliveryNote || "";
+      }
+    }
+
+    settingsForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      settingsStatus.textContent = "جاري الحفظ...";
+      try {
+        await setDoc(doc(db, "settings", "store"), {
+          whatsapp: whatsappInput.value.trim(),
+          deliveryNote: deliveryInput.value.trim()
+        }, { merge: true });
+        settingsStatus.textContent = "تم حفظ الإعدادات بنجاح.";
+      } catch (err) {
+        settingsStatus.textContent = "حدث خطأ أثناء حفظ الإعدادات.";
+      }
+    });
+
+    prodImageFile.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxW = 700;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          compressedImageDataUrl = canvas.toDataURL("image/jpeg", 0.72);
+          imagePreview.src = compressedImageDataUrl;
+          imagePreview.style.display = "block";
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    productForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      saveProdBtn.disabled = true;
+      productStatus.textContent = "جاري نشر الموديل...";
+      try {
+        await addDoc(collection(db, "products"), {
+          name: document.getElementById("prodName").value.trim(),
+          price: document.getElementById("prodPrice").value.trim(),
+          category: document.getElementById("prodCategory").value,
+          sizes: document.getElementById("prodSizes").value.trim(),
+          colors: document.getElementById("prodColors").value.trim(),
+          image: compressedImageDataUrl || "./logo.jpg",
+          createdAt: serverTimestamp()
+        });
+        productForm.reset();
+        compressedImageDataUrl = "";
+        imagePreview.style.display = "none";
+        productStatus.textContent = "تم نشر الموديل في المتجر بنجاح!";
+      } catch (err) {
+        productStatus.textContent = "تعذر نشر الموديل. تحقق من الاتصال أو قواعد Firestore.";
+      } finally {
+        saveProdBtn.disabled = false;
+      }
+    });
+
+    function listenToProducts() {
+      const q = query(collection(db, "products"), orderBy("createdAt", "desc"));
+      onSnapshot(q, (snapshot) => {
+        prodCount.textContent = snapshot.size;
+        if (snapshot.empty) {
+          adminProductsList.innerHTML = `<p class="item-sub">لا توجد منتجات مضافة في قاعدة البيانات بعد.</p>`;
+          return;
+        }
+        adminProductsList.innerHTML = snapshot.docs.map((d) => {
+          const item = d.data();
+          return `
+            <div class="item-row">
+              <div class="item-info">
+                <img class="item-thumb" src="${item.image || "./logo.jpg"}" alt="${item.name || ""}" />
+                <div>
+                  <div class="item-title">${item.name || ""}</div>
+                  <div class="item-sub">${item.price || ""} • ${item.category || ""}</div>
+                </div>
+              </div>
+              <button type="button" class="btn btn-danger" data-del="${d.id}">حذف</button>
+            </div>
+          `;
+        }).join("");
+
+        adminProductsList.querySelectorAll("[data-del]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            if (!confirm("هل تريد حذف هذا الموديل نهائياً؟")) return;
+            await deleteDoc(doc(db, "products", btn.dataset.del));
+          });
+        });
+      });
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
