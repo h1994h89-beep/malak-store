@@ -19,7 +19,7 @@
       --border: #f3e4df;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 85px; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 30px; }
 
     header {
       position: sticky; top: 0; z-index: 20;
@@ -94,13 +94,6 @@
       text-align: center; display: block;
     }
     .empty-msg { grid-column: 1 / -1; text-align: center; padding: 40px 16px; color: var(--muted); }
-
-    .admin-fab {
-      position: fixed; bottom: 18px; left: 18px;
-      background: var(--teal); color: #fff; text-decoration: none;
-      padding: 10px 15px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
-      box-shadow: 0 6px 18px rgba(31, 111, 120, 0.3);
-    }
   </style>
 </head>
 <body>
@@ -125,17 +118,20 @@
 
   <div class="categories" id="categoriesBar">
     <button class="cat-btn active" data-cat="الكل">الكل</button>
-    <button class="cat-btn" data-cat="فساتين">فساتين</button>
-    <button class="cat-btn" data-cat="عبايات">عبايات</button>
-    <button class="cat-btn" data-cat="أطقم">أطقم</button>
-    <button class="cat-btn" data-cat="ملابس يومية">ملابس يومية</button>
+    <button class="cat-btn" data-cat="طقم بيجامه">طقم بيجامه</button>
+    <button class="cat-btn" data-cat="قسم الدشداشه">قسم الدشداشه</button>
+    <button class="cat-btn" data-cat="لانجري">لانجري</button>
+    <button class="cat-btn" data-cat="بيجامه كرسمس">بيجامه كرسمس</button>
+    <button class="cat-btn" data-cat="بكجات وهدايا">بكجات وهدايا</button>
+    <button class="cat-btn" data-cat="بانتوف">بانتوف</button>
+    <button class="cat-btn" data-cat="اكسسوارات">اكسسوارات</button>
+    <button class="cat-btn" data-cat="ملابس اطفال">ملابس اطفال</button>
+    <button class="cat-btn" data-cat="روب شتائي">روب شتائي</button>
   </div>
 
   <main class="grid" id="productsGrid">
     <div class="empty-msg">جاري تحميل الموديلات...</div>
   </main>
-
-  <a href="./admin.html" class="admin-fab">لوحة الإدارة</a>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -159,20 +155,20 @@
     const fallbackProducts = [
       {
         id: "sample-1",
-        name: "فستان سهرة أنيق",
-        price: "45,000 د.ع",
-        category: "فساتين",
+        name: "طقم بيجامه أنيق",
+        price: "25,000 د.ع",
+        category: "طقم بيجامه",
         sizes: "S, M, L, XL",
         colors: "خوخي، أسود",
         image: "./logo.jpg"
       },
       {
         id: "sample-2",
-        name: "عباية كريب ملكي",
-        price: "55,000 د.ع",
-        category: "عبايات",
-        sizes: "52, 54, 56, 58",
-        colors: "أسود",
+        name: "روب شتائي ناعم",
+        price: "35,000 د.ع",
+        category: "روب شتائي",
+        sizes: "M, L, XL, XXL",
+        colors: "عنابي، بيج",
         image: "./logo.jpg"
       }
     ];
