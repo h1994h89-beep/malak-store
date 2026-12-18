@@ -49,6 +49,14 @@
         </div>
       </div>
 
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div>
+          <div style="font-size:0.84rem;color:var(--muted);font-weight:700;">👁️ إجمالي مشاهدات المتجر</div>
+          <div id="adminViewsCount" style="font-size:1.4rem;font-weight:800;color:#1f6f78;">0</div>
+        </div>
+        <button class="btn btn-sm" id="resetViewsBtn" style="background:#e5e7eb;">تصفير العدّاد</button>
+      </div>
+
       <div class="card" style="margin-bottom:14px;">
         <h2 style="font-size:1rem;margin-bottom:10px;">إعدادات الواتساب والتوصيل والعروض</h2>
         <form id="settingsForm">
@@ -155,7 +163,17 @@
         couponCodeInput.value = d.couponCode || "";
         couponPercentInput.value = d.couponPercent ?? 0;
       }
+      onSnapshot(doc(db, "stats", "visits"), (vSnap) => {
+        const count = vSnap.exists() ? Number(vSnap.data().count || 0) : 0;
+        document.getElementById("adminViewsCount").textContent = count.toLocaleString("en-US");
+      });
       listenProducts();
+    });
+
+    document.getElementById("resetViewsBtn").addEventListener("click", async () => {
+      if (confirm("هل تريد تصفير عدّاد المشاهدات إلى 0؟")) {
+        await setDoc(doc(db, "stats", "visits"), { count: 0 }, { merge: true });
+      }
     });
 
     loginForm.addEventListener("submit", async (e) => {

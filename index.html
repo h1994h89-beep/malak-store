@@ -28,7 +28,9 @@
     .brand-logo { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; border: 2px solid var(--peach); background: #fff; }
     .brand-title { font-size: 1.04rem; font-weight: 800; line-height: 1.2; }
     .brand-slogan { font-size: 0.76rem; color: var(--peach); font-weight: 600; }
-    .badge { font-size: 0.7rem; background: var(--teal); color: #fff; padding: 5px 10px; border-radius: 999px; font-weight: 700; white-space: nowrap; }
+    .header-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+    .badge { font-size: 0.7rem; background: var(--teal); color: #fff; padding: 4px 10px; border-radius: 999px; font-weight: 700; white-space: nowrap; }
+    .views-badge { font-size: 0.72rem; background: rgba(255,255,255,0.14); color: #fff; padding: 3px 9px; border-radius: 999px; font-weight: 700; white-space: nowrap; }
 
     .categories {
       display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px;
@@ -108,7 +110,10 @@
         <div class="brand-slogan">حلوه انتي مثل الكوت</div>
       </div>
     </div>
-    <span class="badge" id="deliveryBadge">توصيل متوفر</span>
+    <div class="header-badges">
+      <span class="badge" id="deliveryBadge">توصيل متوفر</span>
+      <span class="views-badge" id="viewsBadge">👁️ ...</span>
+    </div>
   </header>
 
   <div class="categories" id="categoriesBar">
@@ -157,7 +162,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, collection, onSnapshot, doc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, collection, onSnapshot, doc, setDoc, increment, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDogdNVIMZwUY5c78yblImWejXEesifClM",
@@ -189,6 +194,7 @@
 
     const productsGrid = document.getElementById("productsGrid");
     const deliveryBadge = document.getElementById("deliveryBadge");
+    const viewsBadge = document.getElementById("viewsBadge");
     const cartCountEl = document.getElementById("cartCount");
 
     const parsePrice = (val) => Number(String(val || "0").replace(/[^\d]/g, "")) || 0;
@@ -197,6 +203,16 @@
       localStorage.setItem("malak_cart", JSON.stringify(cart));
       cartCountEl.textContent = cart.reduce((s, i) => s + i.qty, 0);
     };
+
+    // عداد المشاهدات (👁️)
+    if (!sessionStorage.getItem("malak_visited")) {
+      sessionStorage.setItem("malak_visited", "1");
+      setDoc(doc(db, "stats", "visits"), { count: increment(1) }, { merge: true }).catch(() => {});
+    }
+    onSnapshot(doc(db, "stats", "visits"), (snap) => {
+      const count = snap.exists() ? Number(snap.data().count || 0) : 0;
+      viewsBadge.textContent = `👁️ ${count.toLocaleString("en-US")}`;
+    });
 
     onSnapshot(doc(db, "settings", "store"), (snap) => {
       if (snap.exists()) {
