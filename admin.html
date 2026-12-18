@@ -23,8 +23,7 @@
     .btn-edit { background:#1f6f78; color:#fff; }
     .btn-danger { background:var(--danger); color:#fff; }
     .item-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--border); }
-    .thumbs { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
-    .thumbs img { width:56px; height:70px; object-fit:cover; border-radius:8px; }
+    .preview-img { width:72px; height:90px; object-fit:cover; border-radius:8px; margin-top:6px; display:none; }
     .hidden { display:none; }
     .status { font-size:0.84rem; margin-top:6px; color:#1f6f78; font-weight:700; }
   </style>
@@ -94,14 +93,13 @@
             <div class="field"><label>القياسات</label><input id="prodSizes" placeholder="S, M, L, XL" /></div>
             <div class="field"><label>الألوان</label><input id="prodColors" placeholder="وردي، أسود" /></div>
           </div>
-          <div class="field"><label>وصف مختصر</label><textarea id="prodDesc" rows="2"></textarea></div>
           <div class="field">
             <label><input type="checkbox" id="prodSoldOut" style="width:auto;" /> نفذت الكمية</label>
           </div>
           <div class="field">
-            <label>صور الموديل (حتى 3 صور)</label>
-            <input type="file" id="prodImagesFile" accept="image/*" multiple />
-            <div class="thumbs" id="previewThumbs"></div>
+            <label>صورة واحدة للموديل</label>
+            <input type="file" id="prodImageFile" accept="image/*" />
+            <img id="previewImg" class="preview-img" alt="معاينة الصورة" />
           </div>
           <div style="display:flex;gap:8px;">
             <button class="btn btn-primary" type="submit" id="saveProdBtn">حفظ ونشر</button>
@@ -137,7 +135,7 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    let currentImages = [];
+    let currentImage = "./logo.jpg";
     let cachedProducts = [];
 
     onAuthStateChanged(auth, async (user) => {
@@ -188,32 +186,30 @@
         const img = new Image();
         img.onload = () => {
           const c = document.createElement("canvas");
-          const scale = Math.min(1, 650 / img.width);
-          c.width = img.width * scale; c.height = img.height * scale;
+          const scale = Math.min(1, 500 / img.width);
+          c.width = img.width * scale;
+          c.height = img.height * scale;
           c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-          resolve(c.toDataURL("image/jpeg", 0.68));
+          resolve(c.toDataURL("image/jpeg", 0.58));
         };
         img.src = ev.target.result;
       };
       r.readAsDataURL(file);
     });
 
-    prodImagesFile.addEventListener("change", async (e) => {
-      const files = [...(e.target.files || [])].slice(0, 3);
-      if (!files.length) return;
-      currentImages = await Promise.all(files.map(compressFile));
-      renderThumbs();
+    prodImageFile.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      currentImage = await compressFile(file);
+      previewImg.src = currentImage;
+      previewImg.style.display = "block";
     });
-
-    function renderThumbs() {
-      previewThumbs.innerHTML = currentImages.map((src) => `<img src="${src}" />`).join("");
-    }
 
     function resetForm() {
       productForm.reset();
       editId.value = "";
-      currentImages = [];
-      previewThumbs.innerHTML = "";
+      currentImage = "./logo.jpg";
+      previewImg.style.display = "none";
       formHeading.textContent = "إضافة موديل جديد";
       cancelEditBtn.classList.add("hidden");
     }
@@ -228,10 +224,9 @@
         oldPrice: prodOldPrice.value.trim(),
         sizes: prodSizes.value.trim(),
         colors: prodColors.value.trim(),
-        description: prodDesc.value.trim(),
         soldOut: prodSoldOut.checked,
-        images: currentImages.length ? currentImages : ["./logo.jpg"],
-        image: currentImages[0] || "./logo.jpg"
+        image: currentImage,
+        images: [currentImage]
       };
       if (editId.value) {
         await updateDoc(doc(db, "products", editId.value), payload);
@@ -250,7 +245,7 @@
         adminProductsList.innerHTML = cachedProducts.map((p) => `
           <div class="item-row">
             <div style="display:flex;gap:10px;align-items:center;">
-              <img src="${(p.images && p.images[0]) || p.image || "./logo.jpg"}" style="width:48px;height:62px;object-fit:cover;border-radius:8px;" />
+              <img src="${p.image || (p.images && p.images[0]) || "./logo.jpg"}" style="width:48px;height:62px;object-fit:cover;border-radius:8px;" />
               <div>
                 <div style="font-weight:800;font-size:0.9rem;">${p.name} ${p.soldOut ? '<span style="color:var(--danger);">(نفذ)</span>' : ""}</div>
                 <div style="font-size:0.78rem;color:var(--muted);">${p.price} • ${p.category}</div>
@@ -275,10 +270,10 @@
       prodOldPrice.value = p.oldPrice || "";
       prodSizes.value = p.sizes || "";
       prodColors.value = p.colors || "";
-      prodDesc.value = p.description || "";
       prodSoldOut.checked = Boolean(p.soldOut);
-      currentImages = Array.isArray(p.images) && p.images.length ? [...p.images] : [p.image || "./logo.jpg"];
-      renderThumbs();
+      currentImage = p.image || (p.images && p.images[0]) || "./logo.jpg";
+      previewImg.src = currentImage;
+      previewImg.style.display = "block";
       formHeading.textContent = "تعديل الموديل";
       cancelEditBtn.classList.remove("hidden");
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -287,10 +282,6 @@
     window.delProd = async (id) => {
       if (confirm("حذف هذا الموديل نهائياً؟")) await deleteDoc(doc(db, "products", id));
     };
-
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
-    }
   </script>
 </body>
 </html>
