@@ -7,160 +7,116 @@
   <meta name="theme-color" content="#111827" />
   <link rel="manifest" href="./manifest.json" />
   <style>
-    :root {
-      --bg: #f3f4f6;
-      --card: #ffffff;
-      --text: #111827;
-      --muted: #6b7280;
-      --accent: #d9775d;
-      --danger: #dc2626;
-      --success: #16a34a;
-      --border: #e5e7eb;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 16px; padding-bottom: 60px; }
-    .container { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
-    .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.05);
-    }
-    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    h1 { font-size: 1.15rem; }
-    h2 { font-size: 1rem; margin-bottom: 12px; }
-    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
-    label { font-size: 0.85rem; font-weight: 600; color: var(--text); }
-    input, select {
-      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
-      border-radius: 10px; font-size: 0.92rem; background: #fff;
-    }
-    .btn {
-      border: none; border-radius: 10px; padding: 11px 14px;
-      font-size: 0.9rem; font-weight: 700; cursor: pointer; width: 100%;
-    }
-    .btn-primary { background: var(--accent); color: #fff; }
-    .btn-dark { background: #111827; color: #fff; }
-    .btn-danger { background: var(--danger); color: #fff; width: auto; padding: 7px 12px; font-size: 0.8rem; }
-    .btn-logout { background: #e5e7eb; color: var(--text); width: auto; padding: 7px 12px; font-size: 0.8rem; }
-    .status { font-size: 0.85rem; margin-top: 8px; min-height: 20px; }
-    .item-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 10px 0; border-bottom: 1px solid var(--border);
-    }
-    .item-row:last-child { border-bottom: none; }
-    .item-info { display: flex; align-items: center; gap: 10px; }
-    .item-thumb { width: 52px; height: 66px; object-fit: cover; border-radius: 8px; background: #eee; }
-    .item-title { font-size: 0.9rem; font-weight: 700; }
-    .item-sub { font-size: 0.78rem; color: var(--muted); }
-    .preview-img { width: 110px; height: 140px; object-fit: cover; border-radius: 10px; margin-top: 8px; display: none; border: 1px solid var(--border); }
-    .hidden { display: none; }
+    :root { --bg:#f3f4f6; --card:#fff; --text:#111827; --muted:#6b7280; --accent:#d9775d; --danger:#dc2626; --border:#e5e7eb; }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,-apple-system,sans-serif; }
+    body { background:var(--bg); color:var(--text); padding:16px; padding-bottom:60px; }
+    .container { max-width:720px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; }
+    .row2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; }
+    .field { display:flex; flex-direction:column; gap:5px; margin-bottom:10px; }
+    label { font-size:0.84rem; font-weight:700; }
+    input, select, textarea { width:100%; padding:9px 11px; border:1px solid var(--border); border-radius:10px; font-size:0.9rem; background:#fff; }
+    .btn { border:none; border-radius:10px; padding:10px 14px; font-weight:700; cursor:pointer; }
+    .btn-primary { background:var(--accent); color:#fff; width:100%; }
+    .btn-dark { background:#111827; color:#fff; width:100%; }
+    .btn-sm { padding:6px 10px; font-size:0.78rem; border-radius:8px; }
+    .btn-edit { background:#1f6f78; color:#fff; }
+    .btn-danger { background:var(--danger); color:#fff; }
+    .item-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--border); }
+    .thumbs { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+    .thumbs img { width:56px; height:70px; object-fit:cover; border-radius:8px; }
+    .hidden { display:none; }
+    .status { font-size:0.84rem; margin-top:6px; color:#1f6f78; font-weight:700; }
   </style>
 </head>
 <body>
   <div class="container">
     <section class="card" id="loginSection">
-      <h1>تسجيل دخول الإدارة — Malak Store</h1>
-      <p class="item-sub" style="margin: 8px 0 14px;">أدخل البريد الإلكتروني وكلمة المرور الخاصة باللوحة.</p>
+      <h1 style="font-size:1.1rem;margin-bottom:10px;">تسجيل دخول الإدارة — Malak Store</h1>
       <form id="loginForm">
-        <div class="field">
-          <label for="loginEmail">البريد الإلكتروني</label>
-          <input type="email" id="loginEmail" required placeholder="malakstore2017@gmail.com" />
-        </div>
-        <div class="field">
-          <label for="loginPassword">كلمة المرور</label>
-          <input type="password" id="loginPassword" required placeholder="••••••••" />
-        </div>
-        <button type="submit" class="btn btn-dark">دخول إلى اللوحة</button>
+        <div class="field"><label>البريد الإلكتروني</label><input type="email" id="loginEmail" required /></div>
+        <div class="field"><label>كلمة المرور</label><input type="password" id="loginPassword" required /></div>
+        <button class="btn btn-dark" type="submit">دخول</button>
         <div class="status" id="loginStatus"></div>
       </form>
     </section>
 
     <section id="dashboardSection" class="hidden">
-      <div class="card top-bar" style="margin-bottom: 16px;">
-        <div>
-          <h1>لوحة تحكم Malak Store</h1>
-          <span class="item-sub" id="adminEmailLabel"></span>
-        </div>
-        <div style="display: flex; gap: 8px; align-items: center;">
-          <a href="./index.html" style="font-size: 0.82rem; color: var(--accent); font-weight: 700; text-decoration: none;">عرض المتجر</a>
-          <button type="button" class="btn btn-logout" id="logoutBtn">خروج</button>
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div><b>لوحة تحكم Malak Store</b><div id="adminEmailLabel" style="font-size:0.8rem;color:var(--muted);"></div></div>
+        <div style="display:flex;gap:8px;">
+          <a href="./index.html" style="font-size:0.85rem;font-weight:700;color:var(--accent);text-decoration:none;">المتجر</a>
+          <button class="btn btn-sm" id="logoutBtn" style="background:#e5e7eb;">خروج</button>
         </div>
       </div>
 
-      <div class="card" style="margin-bottom: 16px;">
-        <h2>إعدادات الواتساب والتوصيل</h2>
+      <div class="card" style="margin-bottom:14px;">
+        <h2 style="font-size:1rem;margin-bottom:10px;">إعدادات الواتساب والتوصيل</h2>
         <form id="settingsForm">
-          <div class="field">
-            <label for="whatsappInput">رقم الواتساب (مع رمز الدولة، مثال: 9647700000000)</label>
-            <input type="text" id="whatsappInput" required placeholder="9647700000000" />
+          <div class="row2">
+            <div class="field"><label>رقم واتساب</label><input id="whatsappInput" required /></div>
+            <div class="field"><label>عبارة التوصيل</label><input id="deliveryInput" /></div>
           </div>
-          <div class="field">
-            <label for="deliveryInput">عبارة التوصيل</label>
-            <input type="text" id="deliveryInput" placeholder="توصيل للكوت وجميع المحافظات" />
+          <div class="row2">
+            <div class="field"><label>توصيل الكوت (د.ع)</label><input type="number" id="feeKutInput" value="3000" /></div>
+            <div class="field"><label>توصيل بغداد (د.ع)</label><input type="number" id="feeBaghdadInput" value="5000" /></div>
+            <div class="field"><label>باقي المحافظات (د.ع)</label><input type="number" id="feeOtherInput" value="6000" /></div>
           </div>
-          <button type="submit" class="btn btn-dark">حفظ الإعدادات</button>
+          <button class="btn btn-dark" type="submit">حفظ الإعدادات</button>
           <div class="status" id="settingsStatus"></div>
         </form>
       </div>
 
-      <div class="card" style="margin-bottom: 16px;">
-        <h2>إضافة موديل جديد</h2>
+      <div class="card" style="margin-bottom:14px;">
+        <h2 style="font-size:1rem;margin-bottom:10px;" id="formHeading">إضافة موديل جديد</h2>
         <form id="productForm">
+          <input type="hidden" id="editId" />
+          <div class="row2">
+            <div class="field"><label>اسم الموديل</label><input id="prodName" required /></div>
+            <div class="field"><label>القسم</label>
+              <select id="prodCategory">
+                <option>طقم بيجامه</option><option>قسم الدشداشه</option><option>لانجري</option>
+                <option>بيجامه كرسمس</option><option>بكجات وهدايا</option><option>بانتوف</option>
+                <option>اكسسوارات</option><option>ملابس اطفال</option><option>روب شتائي</option>
+              </select>
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field"><label>السعر الحالي</label><input id="prodPrice" required placeholder="25,000 د.ع" /></div>
+            <div class="field"><label>السعر القديم (للخصم - اختياري)</label><input id="prodOldPrice" placeholder="35,000 د.ع" /></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label>القياسات</label><input id="prodSizes" placeholder="S, M, L, XL" /></div>
+            <div class="field"><label>الألوان</label><input id="prodColors" placeholder="وردي، أسود" /></div>
+          </div>
+          <div class="field"><label>وصف مختصر</label><textarea id="prodDesc" rows="2"></textarea></div>
           <div class="field">
-            <label for="prodName">اسم الموديل</label>
-            <input type="text" id="prodName" required placeholder="مثال: طقم بيجامه مخمل" />
+            <label><input type="checkbox" id="prodSoldOut" style="width:auto;" /> نفذت الكمية</label>
           </div>
           <div class="field">
-            <label for="prodPrice">السعر</label>
-            <input type="text" id="prodPrice" required placeholder="مثال: 25,000 د.ع" />
+            <label>صور الموديل (حتى 3 صور)</label>
+            <input type="file" id="prodImagesFile" accept="image/*" multiple />
+            <div class="thumbs" id="previewThumbs"></div>
           </div>
-          <div class="field">
-            <label for="prodCategory">القسم</label>
-            <select id="prodCategory">
-              <option value="طقم بيجامه">طقم بيجامه</option>
-              <option value="قسم الدشداشه">قسم الدشداشه</option>
-              <option value="لانجري">لانجري</option>
-              <option value="بيجامه كرسمس">بيجامه كرسمس</option>
-              <option value="بكجات وهدايا">بكجات وهدايا</option>
-              <option value="بانتوف">بانتوف</option>
-              <option value="اكسسوارات">اكسسوارات</option>
-              <option value="ملابس اطفال">ملابس اطفال</option>
-              <option value="روب شتائي">روب شتائي</option>
-            </select>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-primary" type="submit" id="saveProdBtn">حفظ ونشر</button>
+            <button class="btn hidden" type="button" id="cancelEditBtn" style="background:#e5e7eb;width:auto;">إلغاء</button>
           </div>
-          <div class="field">
-            <label for="prodSizes">القياسات</label>
-            <input type="text" id="prodSizes" placeholder="مثال: S, M, L, XL" />
-          </div>
-          <div class="field">
-            <label for="prodColors">الألوان</label>
-            <input type="text" id="prodColors" placeholder="مثال: وردي، أبيض" />
-          </div>
-          <div class="field">
-            <label for="prodImageFile">صورة الموديل من الموبايل</label>
-            <input type="file" id="prodImageFile" accept="image/*" />
-            <img id="imagePreview" class="preview-img" alt="معاينة الصورة" />
-          </div>
-          <button type="submit" class="btn btn-primary" id="saveProdBtn">نشر الموديل الآن</button>
           <div class="status" id="productStatus"></div>
         </form>
       </div>
 
       <div class="card">
-        <h2>المنتجات المنشورة (<span id="prodCount">0</span>)</h2>
-        <div id="adminProductsList">جاري التحميل...</div>
+        <h2 style="font-size:1rem;margin-bottom:8px;">المنتجات (<span id="prodCount">0</span>)</h2>
+        <div id="adminProductsList"></div>
       </div>
     </section>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import {
-      getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import {
-      getFirestore, collection, addDoc, deleteDoc, doc, setDoc, getDoc,
-      onSnapshot, query, orderBy, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, setDoc, getDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDogdNVIMZwUY5c78yblImWejXEesifClM",
@@ -176,166 +132,153 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    const loginSection = document.getElementById("loginSection");
-    const dashboardSection = document.getElementById("dashboardSection");
-    const loginForm = document.getElementById("loginForm");
-    const loginStatus = document.getElementById("loginStatus");
-    const adminEmailLabel = document.getElementById("adminEmailLabel");
-    const logoutBtn = document.getElementById("logoutBtn");
-
-    const settingsForm = document.getElementById("settingsForm");
-    const whatsappInput = document.getElementById("whatsappInput");
-    const deliveryInput = document.getElementById("deliveryInput");
-    const settingsStatus = document.getElementById("settingsStatus");
-
-    const productForm = document.getElementById("productForm");
-    const prodImageFile = document.getElementById("prodImageFile");
-    const imagePreview = document.getElementById("imagePreview");
-    const productStatus = document.getElementById("productStatus");
-    const saveProdBtn = document.getElementById("saveProdBtn");
-    const adminProductsList = document.getElementById("adminProductsList");
-    const prodCount = document.getElementById("prodCount");
-
-    let compressedImageDataUrl = "";
+    let currentImages = [];
+    let cachedProducts = [];
 
     onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        loginSection.classList.add("hidden");
-        dashboardSection.classList.remove("hidden");
-        adminEmailLabel.textContent = user.email;
-        await loadSettings();
-        listenToProducts();
-      } else {
-        loginSection.classList.remove("hidden");
-        dashboardSection.classList.add("hidden");
+      document.getElementById("loginSection").classList.toggle("hidden", Boolean(user));
+      document.getElementById("dashboardSection").classList.toggle("hidden", !user);
+      if (!user) return;
+      document.getElementById("adminEmailLabel").textContent = user.email;
+      const snap = await getDoc(doc(db, "settings", "store"));
+      if (snap.exists()) {
+        const d = snap.data();
+        whatsappInput.value = d.whatsapp || "";
+        deliveryInput.value = d.deliveryNote || "";
+        feeKutInput.value = d.feeKut ?? 3000;
+        feeBaghdadInput.value = d.feeBaghdad ?? 5000;
+        feeOtherInput.value = d.feeOther ?? 6000;
       }
+      listenProducts();
     });
 
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      loginStatus.textContent = "جاري التحقق...";
-      try {
-        await signInWithEmailAndPassword(
-          auth,
-          document.getElementById("loginEmail").value.trim(),
-          document.getElementById("loginPassword").value
-        );
-        loginStatus.textContent = "";
-      } catch (err) {
-        loginStatus.textContent = "تعذر تسجيل الدخول: تأكد من البريد الإلكتروني وكلمة المرور.";
-      }
+      try { await signInWithEmailAndPassword(auth, loginEmail.value.trim(), loginPassword.value); }
+      catch { loginStatus.textContent = "بيانات الدخول غير صحيحة."; }
     });
-
     logoutBtn.addEventListener("click", () => signOut(auth));
-
-    async function loadSettings() {
-      const snap = await getDoc(doc(db, "settings", "store"));
-      if (snap.exists()) {
-        const data = snap.data();
-        whatsappInput.value = data.whatsapp || "";
-        deliveryInput.value = data.deliveryNote || "";
-      }
-    }
 
     settingsForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      settingsStatus.textContent = "جاري الحفظ...";
-      try {
-        await setDoc(doc(db, "settings", "store"), {
-          whatsapp: whatsappInput.value.trim(),
-          deliveryNote: deliveryInput.value.trim()
-        }, { merge: true });
-        settingsStatus.textContent = "تم حفظ الإعدادات بنجاح.";
-      } catch (err) {
-        settingsStatus.textContent = "حدث خطأ أثناء حفظ الإعدادات.";
-      }
+      await setDoc(doc(db, "settings", "store"), {
+        whatsapp: whatsappInput.value.trim(),
+        deliveryNote: deliveryInput.value.trim(),
+        feeKut: Number(feeKutInput.value || 0),
+        feeBaghdad: Number(feeBaghdadInput.value || 0),
+        feeOther: Number(feeOtherInput.value || 0)
+      }, { merge: true });
+      settingsStatus.textContent = "تم حفظ الإعدادات.";
     });
 
-    prodImageFile.addEventListener("change", (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
+    const compressFile = (file) => new Promise((resolve) => {
+      const r = new FileReader();
+      r.onload = (ev) => {
         const img = new Image();
         img.onload = () => {
-          const canvas = document.createElement("canvas");
-          const maxW = 700;
-          const scale = Math.min(1, maxW / img.width);
-          canvas.width = img.width * scale;
-          canvas.height = img.height * scale;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          compressedImageDataUrl = canvas.toDataURL("image/jpeg", 0.72);
-          imagePreview.src = compressedImageDataUrl;
-          imagePreview.style.display = "block";
+          const c = document.createElement("canvas");
+          const scale = Math.min(1, 650 / img.width);
+          c.width = img.width * scale; c.height = img.height * scale;
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          resolve(c.toDataURL("image/jpeg", 0.68));
         };
         img.src = ev.target.result;
       };
-      reader.readAsDataURL(file);
+      r.readAsDataURL(file);
     });
+
+    prodImagesFile.addEventListener("change", async (e) => {
+      const files = [...(e.target.files || [])].slice(0, 3);
+      if (!files.length) return;
+      currentImages = await Promise.all(files.map(compressFile));
+      renderThumbs();
+    });
+
+    function renderThumbs() {
+      previewThumbs.innerHTML = currentImages.map((src) => `<img src="${src}" />`).join("");
+    }
+
+    function resetForm() {
+      productForm.reset();
+      editId.value = "";
+      currentImages = [];
+      previewThumbs.innerHTML = "";
+      formHeading.textContent = "إضافة موديل جديد";
+      cancelEditBtn.classList.add("hidden");
+    }
+    cancelEditBtn.addEventListener("click", resetForm);
 
     productForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      saveProdBtn.disabled = true;
-      productStatus.textContent = "جاري نشر الموديل...";
-      try {
-        await addDoc(collection(db, "products"), {
-          name: document.getElementById("prodName").value.trim(),
-          price: document.getElementById("prodPrice").value.trim(),
-          category: document.getElementById("prodCategory").value,
-          sizes: document.getElementById("prodSizes").value.trim(),
-          colors: document.getElementById("prodColors").value.trim(),
-          image: compressedImageDataUrl || "./logo.jpg",
-          createdAt: serverTimestamp()
-        });
-        productForm.reset();
-        compressedImageDataUrl = "";
-        imagePreview.style.display = "none";
-        productStatus.textContent = "تم نشر الموديل في المتجر بنجاح!";
-      } catch (err) {
-        productStatus.textContent = "تعذر نشر الموديل. تحقق من الاتصال أو قواعد Firestore.";
-      } finally {
-        saveProdBtn.disabled = false;
+      const payload = {
+        name: prodName.value.trim(),
+        category: prodCategory.value,
+        price: prodPrice.value.trim(),
+        oldPrice: prodOldPrice.value.trim(),
+        sizes: prodSizes.value.trim(),
+        colors: prodColors.value.trim(),
+        description: prodDesc.value.trim(),
+        soldOut: prodSoldOut.checked,
+        images: currentImages.length ? currentImages : ["./logo.jpg"],
+        image: currentImages[0] || "./logo.jpg"
+      };
+      if (editId.value) {
+        await updateDoc(doc(db, "products", editId.value), payload);
+        productStatus.textContent = "تم تحديث الموديل.";
+      } else {
+        await addDoc(collection(db, "products"), { ...payload, createdAt: serverTimestamp() });
+        productStatus.textContent = "تم نشر الموديل.";
       }
+      resetForm();
     });
 
-    function listenToProducts() {
-      const q = query(collection(db, "products"), orderBy("createdAt", "desc"));
-      onSnapshot(q, (snapshot) => {
-        prodCount.textContent = snapshot.size;
-        if (snapshot.empty) {
-          adminProductsList.innerHTML = `<p class="item-sub">لا توجد منتجات مضافة في قاعدة البيانات بعد.</p>`;
-          return;
-        }
-        adminProductsList.innerHTML = snapshot.docs.map((d) => {
-          const item = d.data();
-          return `
-            <div class="item-row">
-              <div class="item-info">
-                <img class="item-thumb" src="${item.image || "./logo.jpg"}" alt="${item.name || ""}" />
-                <div>
-                  <div class="item-title">${item.name || ""}</div>
-                  <div class="item-sub">${item.price || ""} • ${item.category || ""}</div>
-                </div>
+    function listenProducts() {
+      onSnapshot(query(collection(db, "products"), orderBy("createdAt", "desc")), (snap) => {
+        cachedProducts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        prodCount.textContent = cachedProducts.length;
+        adminProductsList.innerHTML = cachedProducts.map((p) => `
+          <div class="item-row">
+            <div style="display:flex;gap:10px;align-items:center;">
+              <img src="${(p.images && p.images[0]) || p.image || "./logo.jpg"}" style="width:48px;height:62px;object-fit:cover;border-radius:8px;" />
+              <div>
+                <div style="font-weight:800;font-size:0.9rem;">${p.name} ${p.soldOut ? '<span style="color:var(--danger);">(نفذ)</span>' : ""}</div>
+                <div style="font-size:0.78rem;color:var(--muted);">${p.price} • ${p.category}</div>
               </div>
-              <button type="button" class="btn btn-danger" data-del="${d.id}">حذف</button>
             </div>
-          `;
-        }).join("");
-
-        adminProductsList.querySelectorAll("[data-del]").forEach((btn) => {
-          btn.addEventListener("click", async () => {
-            if (!confirm("هل تريد حذف هذا الموديل نهائياً؟")) return;
-            await deleteDoc(doc(db, "products", btn.dataset.del));
-          });
-        });
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-sm btn-edit" onclick="window.editProd('${p.id}')">تعديل</button>
+              <button class="btn btn-sm btn-danger" onclick="window.delProd('${p.id}')">حذف</button>
+            </div>
+          </div>
+        `).join("");
       });
     }
 
+    window.editProd = (id) => {
+      const p = cachedProducts.find((x) => x.id === id);
+      if (!p) return;
+      editId.value = p.id;
+      prodName.value = p.name || "";
+      prodCategory.value = p.category || "طقم بيجامه";
+      prodPrice.value = p.price || "";
+      prodOldPrice.value = p.oldPrice || "";
+      prodSizes.value = p.sizes || "";
+      prodColors.value = p.colors || "";
+      prodDesc.value = p.description || "";
+      prodSoldOut.checked = Boolean(p.soldOut);
+      currentImages = Array.isArray(p.images) && p.images.length ? [...p.images] : [p.image || "./logo.jpg"];
+      renderThumbs();
+      formHeading.textContent = "تعديل الموديل";
+      cancelEditBtn.classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.delProd = async (id) => {
+      if (confirm("حذف هذا الموديل نهائياً؟")) await deleteDoc(doc(db, "products", id));
+    };
+
     if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
-      });
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
     }
   </script>
 </body>
