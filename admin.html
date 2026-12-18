@@ -51,7 +51,7 @@
       </div>
 
       <div class="card" style="margin-bottom:14px;">
-        <h2 style="font-size:1rem;margin-bottom:10px;">إعدادات الواتساب والتوصيل</h2>
+        <h2 style="font-size:1rem;margin-bottom:10px;">إعدادات الواتساب والتوصيل والعروض</h2>
         <form id="settingsForm">
           <div class="row2">
             <div class="field"><label>رقم واتساب</label><input id="whatsappInput" required /></div>
@@ -61,6 +61,11 @@
             <div class="field"><label>توصيل الكوت (د.ع)</label><input type="number" id="feeKutInput" value="3000" /></div>
             <div class="field"><label>توصيل بغداد (د.ع)</label><input type="number" id="feeBaghdadInput" value="5000" /></div>
             <div class="field"><label>باقي المحافظات (د.ع)</label><input type="number" id="feeOtherInput" value="6000" /></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label>توصيل مجاني من مبلغ (0 لإلغائه)</label><input type="number" id="freeShipMinInput" value="0" /></div>
+            <div class="field"><label>كود الخصم (مثال: MALAK10)</label><input type="text" id="couponCodeInput" placeholder="اتركه فارغاً لإلغائه" /></div>
+            <div class="field"><label>نسبة الخصم (%)</label><input type="number" id="couponPercentInput" value="0" min="0" max="90" /></div>
           </div>
           <button class="btn btn-dark" type="submit">حفظ الإعدادات</button>
           <div class="status" id="settingsStatus"></div>
@@ -148,6 +153,9 @@
         feeKutInput.value = d.feeKut ?? 3000;
         feeBaghdadInput.value = d.feeBaghdad ?? 5000;
         feeOtherInput.value = d.feeOther ?? 6000;
+        freeShipMinInput.value = d.freeShipMin ?? 0;
+        couponCodeInput.value = d.couponCode || "";
+        couponPercentInput.value = d.couponPercent ?? 0;
       }
       listenProducts();
     });
@@ -166,7 +174,10 @@
         deliveryNote: deliveryInput.value.trim(),
         feeKut: Number(feeKutInput.value || 0),
         feeBaghdad: Number(feeBaghdadInput.value || 0),
-        feeOther: Number(feeOtherInput.value || 0)
+        feeOther: Number(feeOtherInput.value || 0),
+        freeShipMin: Number(freeShipMinInput.value || 0),
+        couponCode: couponCodeInput.value.trim().toUpperCase(),
+        couponPercent: Number(couponPercentInput.value || 0)
       }, { merge: true });
       settingsStatus.textContent = "تم حفظ الإعدادات.";
     });
