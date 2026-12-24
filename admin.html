@@ -168,10 +168,12 @@
         </div>
       </div>
       <div class="hdr-actions">
+        <span class="btn" style="cursor:default;color:#f3d7b4;">malakstore2017@gmail.com</span>
         <a class="btn" href="./index.html" target="_blank" rel="noopener">معاينة المتجر</a>
         <button class="btn" id="exportJsonBtn" type="button">تصدير JSON</button>
         <label class="btn" for="importJsonInput" style="cursor:pointer;">استيراد JSON</label>
         <input type="file" id="importJsonInput" accept="application/json" class="hidden" />
+        <button class="btn btn-danger" id="logoutBtn" type="button">خروج</button>
       </div>
     </div>
   </header>
@@ -301,23 +303,23 @@
         <div class="form-grid">
           <div class="field">
             <label for="sWhatsapp">رقم الواتساب (بدون + أو أصفار بادئة)</label>
-            <input id="sWhatsapp" placeholder="9647700000000" />
+            <input id="sWhatsapp" value="9647780008710" placeholder="9647780008710" />
           </div>
           <div class="field">
             <label for="sDeliveryNote">عبارة التوصيل بالشريط العلوي</label>
-            <input id="sDeliveryNote" placeholder="توصيل للكوت وجميع المحافظات" />
+            <input id="sDeliveryNote" value="توصيل جميع المحافظات" placeholder="توصيل جميع المحافظات" />
           </div>
           <div class="field">
             <label for="sFeeKut">أجور توصيل الكوت / واسط</label>
-            <input type="number" id="sFeeKut" />
+            <input type="number" id="sFeeKut" value="2000" />
           </div>
           <div class="field">
             <label for="sFeeBaghdad">أجور توصيل بغداد</label>
-            <input type="number" id="sFeeBaghdad" />
+            <input type="number" id="sFeeBaghdad" value="5000" />
           </div>
           <div class="field">
             <label for="sFeeOther">أجور توصيل باقي المحافظات</label>
-            <input type="number" id="sFeeOther" />
+            <input type="number" id="sFeeOther" value="6000" />
           </div>
           <div class="field">
             <label for="sFreeShipMin">حد التوصيل المجاني (0 لإيقافه)</label>
@@ -560,6 +562,12 @@
       a.click();
       URL.revokeObjectURL(url);
       showToast("تم تصدير النسخة الاحتياطية");
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      sessionStorage.clear();
+      showToast("تم تسجيل الخروج");
+      setTimeout(() => { window.location.href = "./index.html"; }, 500);
     });
 
     document.getElementById("importJsonInput").addEventListener("change", async (e) => {
