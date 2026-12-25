@@ -207,6 +207,7 @@
         <button class="chip-btn" id="saleFilterBtn">% عروض وخصومات</button>
         <button class="chip-btn" id="sizeGuideBtn">دليل القياسات</button>
         <button class="chip-btn" id="ordersBtn">طلباتي (<span id="ordersCount">0</span>)</button>
+        <button class="chip-btn" id="adminOrdersBtn">إدارة الطلبات</button>
       </div>
       <select class="sort-select" id="sortSelect">
         <option value="newest">الترتيب: الأحدث</option>
@@ -329,7 +330,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, collection, onSnapshot, doc, setDoc, increment, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, onSnapshot, doc, setDoc, increment, query, orderBy, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDogdNVIMZwUY5c78yblImWejXEesifClM",
@@ -360,6 +361,7 @@
       document.getElementById("installBtn").style.display = "none";
     });
 
+    let adminPinFallback = "1234";
     let storeSettings = {
       whatsapp: "9647700000000", deliveryNote: "توصيل للكوت وجميع المحافظات",
       feeKut: 3000, feeBaghdad: 5000, feeOther: 6000, freeShipMin: 0, couponCode: "", couponPercent: 0
@@ -687,6 +689,21 @@
         fee,
         items: snapshotItems
       });
+      addDoc(collection(db, "orders"), {
+        invNo,
+        date: new Date().toLocaleString("ar-IQ"),
+        cityLabel,
+        subtotal,
+        discount,
+        afterDiscount,
+        isFreeShip,
+        fee,
+        total: formatIQD(afterDiscount + fee),
+        status: "جديد",
+        items: snapshotItems,
+        text,
+        createdAt: Date.now()
+      }).catch(() => {});
       showToast("تم إرسال الطلب وتحرير الوصل للإدارة");
     }
 
@@ -777,6 +794,91 @@
     document.getElementById("openInvoiceBtn")?.addEventListener("click", () => window.openInvoiceModal());
     document.getElementById("closeInvoiceBtn")?.addEventListener("click", () => document.getElementById("invoiceModal").classList.remove("open"));
     document.getElementById("printInvoiceBtn")?.addEventListener("click", () => window.print());
+
+    // Admin Orders Tab (Firestore + PIN + Print)
+    let adminUnlocked = sessionStorage.getItem("malak_admin_ok") === "1";
+    let remoteOrders = [];
+
+    const renderAdminOrders = () => {
+      const box = document.getElementById("adminOrdersList");
+      if (!box) return;
+      if (!remoteOrders.length) {
+        box.innerHTML = `<p style="color:var(--muted);text-align:center;padding:20px;">لا توجد طلبات واردة حالياً.</p>`;
+        return;
+      }
+      box.innerHTML = remoteOrders.map((o) => `
+        <div style="padding:12px;border:1px solid var(--border);border-radius:14px;background:#faf7f4;display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div>
+              <b>${escapeHtml(o.invNo || "طلب")}</b> • <span style="font-size:0.78rem;color:var(--muted);">${escapeHtml(o.date || "")}</span>
+            </div>
+            <span class="pill pill-gold" style="color:var(--ink);">${escapeHtml(o.status || "جديد")}</span>
+          </div>
+          <div style="font-size:0.86rem;font-weight:800;color:var(--gold-dark);">
+            المحافظة: ${escapeHtml(o.cityLabel || "—")} • الإجمالي: ${escapeHtml(o.total || "")}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+            <button type="button" class="btn-add" style="max-width:170px;" onclick="window.openRemoteInvoice('${o.id}')">فتح الوصل وطباعة</button>
+            <button type="button" class="chip-btn" onclick="window.markOrderPrinted('${o.id}')">تمت الطباعة</button>
+          </div>
+        </div>
+      `).join("");
+    };
+
+    onSnapshot(query(collection(db, "orders"), orderBy("createdAt", "desc")), (snap) => {
+      remoteOrders = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      if (adminUnlocked) renderAdminOrders();
+    }, () => {});
+
+    const syncAdminView = () => {
+      document.getElementById("adminAuthBox").style.display = adminUnlocked ? "none" : "flex";
+      document.getElementById("adminOrdersPanel").style.display = adminUnlocked ? "flex" : "none";
+      if (adminUnlocked) renderAdminOrders();
+    };
+
+    document.getElementById("adminOrdersBtn")?.addEventListener("click", () => {
+      syncAdminView();
+      document.getElementById("adminOrdersModal").classList.add("open");
+    });
+    document.getElementById("closeAdminOrdersBtn")?.addEventListener("click", () => {
+      document.getElementById("adminOrdersModal").classList.remove("open");
+    });
+    document.getElementById("adminUnlockBtn")?.addEventListener("click", () => {
+      const pin = (document.getElementById("adminPinInput").value || "").trim();
+      const expected = storeSettings.adminPin || adminPinFallback;
+      if (pin === expected) {
+        adminUnlocked = true;
+        sessionStorage.setItem("malak_admin_ok", "1");
+        document.getElementById("adminPinMsg").textContent = "";
+        syncAdminView();
+      } else {
+        document.getElementById("adminPinMsg").textContent = "رمز الإدارة غير صحيح.";
+      }
+    });
+    document.getElementById("adminLockBtn")?.addEventListener("click", () => {
+      adminUnlocked = false;
+      sessionStorage.removeItem("malak_admin_ok");
+      syncAdminView();
+    });
+    window.openRemoteInvoice = (id) => {
+      const o = remoteOrders.find((x) => x.id === id);
+      if (!o) return;
+      window.openInvoiceModal({
+        invNo: o.invNo,
+        dateStr: o.date,
+        cityLabel: o.cityLabel,
+        subtotal: o.subtotal ?? 0,
+        discount: o.discount ?? 0,
+        afterDiscount: o.afterDiscount ?? Math.max(0, (o.subtotal ?? 0) - (o.discount ?? 0)),
+        isFreeShip: Boolean(o.isFreeShip),
+        fee: o.fee ?? 0,
+        items: Array.isArray(o.items) ? o.items : []
+      });
+    };
+    window.markOrderPrinted = (id) => {
+      updateDoc(doc(db, "orders", id), { status: "تمت الطباعة" }).then(() => showToast("تم تحديث حالة الطلب")).catch(() => {});
+    };
+
     document.getElementById("waInvoiceBtn")?.addEventListener("click", () => {
       if (!cart.length) return;
       const text = buildOrderText();
@@ -784,6 +886,31 @@
     });
 
   </script>
+
+  <!-- Admin Orders Modal (Firestore + PIN + Print) -->
+  <div class="modal-backdrop" id="adminOrdersModal">
+    <div class="modal" style="max-width:640px;">
+      <div class="head-row">
+        <h3>إدارة الطلبات (وصل الإدارة)</h3>
+        <button class="x-btn" id="closeAdminOrdersBtn" type="button">✕</button>
+      </div>
+      <div id="adminAuthBox" style="display:flex;flex-direction:column;gap:8px;background:#faf7f4;padding:12px;border-radius:14px;border:1px solid var(--border);">
+        <div style="font-size:0.84rem;font-weight:700;">أدخل رمز الإدارة لعرض الطلبات المركزية وطباعة الوصول:</div>
+        <div style="display:flex;gap:8px;">
+          <input type="password" id="adminPinInput" placeholder="رمز الإدارة (الافتراضي: 1234)" style="flex:1;padding:9px 12px;border:1px solid var(--border);border-radius:11px;font-size:0.88rem;" />
+          <button type="button" id="adminUnlockBtn" style="border:none;background:var(--ink);color:#f6e3cb;padding:0 16px;border-radius:11px;font-weight:800;cursor:pointer;">دخول</button>
+        </div>
+        <div id="adminPinMsg" style="font-size:0.78rem;color:var(--danger);min-height:14px;"></div>
+      </div>
+      <div id="adminOrdersPanel" style="display:none;flex-direction:column;gap:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <span style="font-size:0.82rem;color:var(--muted);">الطلبات الواردة مباشرة من المتجر:</span>
+          <button type="button" id="adminLockBtn" class="chip-btn">قفل</button>
+        </div>
+        <div id="adminOrdersList"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- Luxury Invoice Modal -->
   <div class="modal-backdrop" id="invoiceModal">
@@ -796,7 +923,7 @@
       <div id="invoiceSheet" style="position:relative;overflow:hidden;background:linear-gradient(170deg,#1f1915,#120f0d);border:1.5px solid #cfa372;border-radius:20px;padding:18px 14px;display:flex;flex-direction:column;gap:12px;">
 
           <!-- Soft corner floral SVG (top-left) -->
-          <svg viewBox="0 0 120 120" style="position:absolute;top:-6px;left:-6px;width:78px;height:78px;pointer-events:none;opacity:0.85;" aria-hidden="true">
+          <svg viewBox="0 0 120 120" style="position:absolute;top:-6px;left:-6px;width:76px;height:76px;pointer-events:none;opacity:0.85;" aria-hidden="true">
             <path d="M10 110 C22 72, 48 44, 96 16" fill="none" stroke="#d8a79c" stroke-width="2.2" stroke-linecap="round"/>
             <ellipse cx="44" cy="58" rx="12" ry="6" transform="rotate(-38 44 58)" fill="#9b7b66" opacity="0.55"/>
             <ellipse cx="66" cy="40" rx="12" ry="6" transform="rotate(-20 66 40)" fill="#9b7b66" opacity="0.55"/>
@@ -811,7 +938,7 @@
           </svg>
 
           <!-- Soft corner floral SVG (bottom-right) -->
-          <svg viewBox="0 0 120 120" style="position:absolute;bottom:-6px;right:-6px;width:78px;height:78px;pointer-events:none;opacity:0.85;transform:rotate(180deg);" aria-hidden="true">
+          <svg viewBox="0 0 120 120" style="position:absolute;bottom:-6px;right:-6px;width:76px;height:76px;pointer-events:none;opacity:0.85;transform:rotate(180deg);" aria-hidden="true">
             <path d="M10 110 C22 72, 48 44, 96 16" fill="none" stroke="#d8a79c" stroke-width="2.2" stroke-linecap="round"/>
             <ellipse cx="44" cy="58" rx="12" ry="6" transform="rotate(-38 44 58)" fill="#9b7b66" opacity="0.55"/>
             <ellipse cx="66" cy="40" rx="12" ry="6" transform="rotate(-20 66 40)" fill="#9b7b66" opacity="0.55"/>
@@ -826,12 +953,12 @@
           </svg>
 
         <div style="position:relative;z-index:1;text-align:center;border-bottom:1px dashed rgba(207,163,114,0.35);padding-bottom:10px;">
-          <img src="./logo.jpg" alt="ملك ستور" style="width:60px;height:60px;border-radius:50%;object-fit:cover;border:2px solid #cfa372;margin-bottom:6px;" onerror="this.style.display='none'" />
+          <img src="./logo.jpg" alt="ملك ستور" style="width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid #cfa372;margin-bottom:6px;" onerror="this.style.display='none'" />
           <div style="font-size:1.3rem;font-weight:800;color:#f6dec0;">ملك ستور</div>
           <div style="font-size:0.84rem;color:#e5b8ad;font-weight:700;">حلوه انتي مثل الكوت • تفاصيل طلبج</div>
 
           <!-- Delicate ribbon bow accent -->
-          <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 2px;">
+          <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:5px 0 3px;">
             <span style="flex:1;max-width:86px;height:1px;background:linear-gradient(90deg,transparent,rgba(229,184,173,0.65));"></span>
             <svg viewBox="0 0 90 36" style="width:66px;height:26px;" aria-hidden="true">
               <path d="M45 18 C34 7, 15 5, 11 17 C8 27, 26 30, 45 18 Z" fill="#dfa99e" opacity="0.92"/>
@@ -871,9 +998,8 @@
         <div id="invSummary" style="position:relative;z-index:1;background:rgba(207,163,114,0.08);border:1px solid rgba(207,163,114,0.25);border-radius:14px;padding:12px;font-size:0.86rem;line-height:1.85;"></div>
 
         <div style="position:relative;z-index:1;text-align:center;color:#f3d8b8;font-size:0.84rem;font-weight:700;padding-top:2px;">
-
           <!-- Delicate ribbon bow accent -->
-          <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 2px;">
+          <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 3px;">
             <span style="flex:1;max-width:86px;height:1px;background:linear-gradient(90deg,transparent,rgba(229,184,173,0.65));"></span>
             <svg viewBox="0 0 90 36" style="width:66px;height:26px;" aria-hidden="true">
               <path d="M45 18 C34 7, 15 5, 11 17 C8 27, 26 30, 45 18 Z" fill="#dfa99e" opacity="0.92"/>
@@ -884,7 +1010,6 @@
             </svg>
             <span style="flex:1;max-width:86px;height:1px;background:linear-gradient(270deg,transparent,rgba(229,184,173,0.65));"></span>
           </div>
-
           شكراً لثقتج واختيارج ملك ستور • تتهنّين بمشترياتج
         </div>
       </div>
