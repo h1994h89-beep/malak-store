@@ -99,7 +99,8 @@
 
     #invoiceSheet {
       position: relative; overflow: hidden;
-      background: linear-gradient(170deg,#1f1915,#120f0d);
+      background: #ffffff;
+      color: #1f1915;
       border: 1.5px solid #cfa372; border-radius: 20px;
       padding: 18px 14px; display: flex; flex-direction: column; gap: 12px;
       transition: max-width 0.2s ease, padding 0.2s ease;
@@ -310,8 +311,8 @@
 
         <div style="position:relative;z-index:1;text-align:center;border-bottom:1px dashed rgba(207,163,114,0.35);padding-bottom:10px;">
           <img src="./logo.jpg" alt="ملك ستور" style="width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid #cfa372;margin-bottom:6px;" onerror="this.style.display='none'" />
-          <div style="font-size:1.3rem;font-weight:800;color:#f6dec0;">ملك ستور</div>
-          <div style="font-size:0.84rem;color:#e5b8ad;font-weight:700;">حلوه انتي مثل الكوت • تفاصيل طلبج</div>
+          <div style="font-size:1.3rem;font-weight:800;color:#1f1915;">ملك ستور</div>
+          <div style="font-size:0.84rem;color:#7a4b44;font-weight:700;">حلوه انتي مثل الكوت • تفاصيل طلبج</div>
 
           <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:5px 0 3px;">
             <span style="flex:1;max-width:86px;height:1px;background:linear-gradient(90deg,transparent,rgba(229,184,173,0.65));"></span>
@@ -325,7 +326,7 @@
             <span style="flex:1;max-width:86px;height:1px;background:linear-gradient(270deg,transparent,rgba(229,184,173,0.65));"></span>
           </div>
 
-          <div id="invMeta" style="font-size:0.72rem;color:#b3a89d;margin-top:2px;"></div>
+          <div id="invMeta" style="font-size:0.72rem;color:#5c524c;margin-top:2px;"></div>
         </div>
 
         <div style="position:relative;z-index:1;width:100%;overflow-x:auto;border-radius:12px;border:1px solid rgba(207,163,114,0.28);">
@@ -334,7 +335,7 @@
               <col style="width:34%;" /><col style="width:15%;" /><col style="width:12%;" /><col style="width:19%;" /><col style="width:20%;" />
             </colgroup>
             <thead>
-              <tr style="background:rgba(207,163,114,0.2);color:#f6dec0;">
+              <tr style="background:rgba(207,163,114,0.22);color:#1f1915;">
                 <th style="padding:8px 6px;text-align:right;">الصنف</th>
                 <th style="padding:8px 4px;text-align:center;">القياس</th>
                 <th style="padding:8px 4px;text-align:center;">العدد</th>
@@ -346,9 +347,9 @@
           </table>
         </div>
 
-        <div id="invSummary" style="position:relative;z-index:1;background:rgba(207,163,114,0.08);border:1px solid rgba(207,163,114,0.25);border-radius:14px;padding:12px;font-size:0.86rem;line-height:1.85;"></div>
+        <div id="invSummary" style="position:relative;z-index:1;background:#faf6f2;border:1px solid rgba(207,163,114,0.35);border-radius:14px;padding:12px;font-size:0.86rem;color:#1f1915;line-height:1.85;"></div>
 
-        <div style="position:relative;z-index:1;text-align:center;color:#f3d8b8;font-size:0.84rem;font-weight:700;padding-top:2px;">
+        <div style="position:relative;z-index:1;text-align:center;color:#1f1915;font-size:0.84rem;font-weight:700;padding-top:2px;">
           <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 3px;">
             <span style="flex:1;max-width:86px;height:1px;background:linear-gradient(90deg,transparent,rgba(229,184,173,0.65));"></span>
             <svg viewBox="0 0 90 36" style="width:66px;height:26px;" aria-hidden="true">
@@ -478,10 +479,10 @@
               <div style="font-weight:700;">${escapeHtml(i.name || "")}</div>
               ${i.color ? `<div style="font-size:0.68rem;color:#b3a89d;">${escapeHtml(i.color)}</div>` : ""}
             </td>
-            <td style="padding:8px 4px;text-align:center;color:#f3d8b8;font-weight:700;">${escapeHtml(i.size || "—")}</td>
+            <td style="padding:8px 4px;text-align:center;color:#5c4338;font-weight:700;">${escapeHtml(i.size || "—")}</td>
             <td style="padding:8px 4px;text-align:center;font-weight:700;">${qty}</td>
             <td style="padding:8px 4px;text-align:center;"><span class="inv-money">${fmtNum(priceNum)}<span class="inv-cur">د.ع</span></span></td>
-            <td style="padding:8px 6px;text-align:left;font-weight:800;color:#f6dec0;"><span class="inv-money">${fmtNum(priceNum * qty)}<span class="inv-cur">د.ع</span></span></td>
+            <td style="padding:8px 6px;text-align:left;font-weight:800;color:#1f1915;"><span class="inv-money">${fmtNum(priceNum * qty)}<span class="inv-cur">د.ع</span></span></td>
           </tr>
         `;
       }).join("") : `<tr><td colspan="5" style="padding:12px;text-align:center;color:#b3a89d;">${escapeHtml(o.text || "لا توجد تفاصيل أصناف")}</td></tr>`;
@@ -498,7 +499,7 @@
         <div>المجموع الفرعي: <b>${formatIQD(subtotal)}</b></div>
         ${discount > 0 ? `<div style="color:#86efac;">الخصم: <b>- ${formatIQD(discount)}</b></div>` : ""}
         <div>التوصيل: <b>${o.isFreeShip ? "مجاني" : formatIQD(fee)}</b></div>
-        <div style="font-size:1rem;color:#f6dec0;margin-top:4px;">المجموع الكلي: <b>${formatIQD(grandTotal)}</b></div>
+        <div style="font-size:1rem;color:#1f1915;margin-top:4px;">المجموع الكلي: <b>${formatIQD(grandTotal)}</b></div>
       `;
       document.getElementById("invoiceModal").classList.add("open");
     };
@@ -562,10 +563,7 @@
         const ctx = canvas.getContext("2d");
         ctx.scale(scale, scale);
 
-        const grad = ctx.createLinearGradient(0, 0, 0, height);
-        grad.addColorStop(0, "#1f1915");
-        grad.addColorStop(1, "#120f0d");
-        ctx.fillStyle = grad;
+        ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, width, height);
 
         ctx.strokeStyle = "#cfa372";
@@ -679,15 +677,15 @@
         // Header
         ctx.direction = "rtl";
         ctx.textAlign = "center";
-        ctx.fillStyle = "#f6dec0";
+        ctx.fillStyle = "#1f1915";
         ctx.font = isThermal ? "800 26px Tajawal, sans-serif" : "800 32px Tajawal, sans-serif";
         ctx.fillText("ملك ستور", width / 2, 54);
 
-        ctx.fillStyle = "#e5b8ad";
+        ctx.fillStyle = "#7a4b44";
         ctx.font = isThermal ? "700 14px Tajawal, sans-serif" : "700 17px Tajawal, sans-serif";
         ctx.fillText("حلوه انتي مثل الكوت • تفاصيل طلبج", width / 2, 82);
 
-        ctx.fillStyle = "#b3a89d";
+        ctx.fillStyle = "#5c524c";
         ctx.font = isThermal ? "500 11.5px Tajawal, sans-serif" : "500 14px Tajawal, sans-serif";
         ctx.fillText(metaText, width / 2, 108);
 
@@ -709,7 +707,7 @@
         ctx.strokeRect(padX, tableTop, tableW, tableHeaderH + itemsH);
 
         ctx.font = isThermal ? "800 12px Tajawal, sans-serif" : "800 14px Tajawal, sans-serif";
-        ctx.fillStyle = "#f6dec0";
+        ctx.fillStyle = "#1f1915";
         for (let c = 0; c < 5; c++) {
           const rEdge = colEdges[c];
           const lEdge = colEdges[c + 1];
@@ -752,7 +750,7 @@
           // Col 0: الصنف (right)
           const c0R = colEdges[0], c0L = colEdges[1];
           ctx.textAlign = "right";
-          ctx.fillStyle = "#f7f3ee";
+          ctx.fillStyle = "#1f1915";
           ctx.font = isThermal ? "700 11.5px Tajawal, sans-serif" : "700 14px Tajawal, sans-serif";
           const lines = [];
           const words = item.name.split(" ");
@@ -777,24 +775,24 @@
           // Col 1: القياس
           const mid1 = (colEdges[1] + colEdges[2]) / 2;
           ctx.textAlign = "center";
-          ctx.fillStyle = "#f3d8b8";
+          ctx.fillStyle = "#5c4338";
           ctx.font = isThermal ? "700 11.5px Tajawal, sans-serif" : "700 13.5px Tajawal, sans-serif";
           ctx.fillText(fitText(item.size, colEdges[1] - colEdges[2] - 6), mid1, y + rowH / 2 + 5);
 
           // Col 2: العدد
           const mid2 = (colEdges[2] + colEdges[3]) / 2;
-          ctx.fillStyle = "#f7f3ee";
+          ctx.fillStyle = "#1f1915";
           ctx.fillText(item.qty, mid2, y + rowH / 2 + 5);
 
           // Col 3: السعر
           const mid3 = (colEdges[3] + colEdges[4]) / 2;
-          ctx.fillStyle = "#e7dfd6";
+          ctx.fillStyle = "#3a312c";
           ctx.font = isThermal ? "600 10.5px Tajawal, sans-serif" : "600 13px Tajawal, sans-serif";
           ctx.fillText(fitText(item.unitPrice, colEdges[3] - colEdges[4] - 6), mid3, y + rowH / 2 + 5);
 
           // Col 4: المجموع (left)
           ctx.textAlign = "left";
-          ctx.fillStyle = "#f6dec0";
+          ctx.fillStyle = "#1f1915";
           ctx.font = isThermal ? "800 11px Tajawal, sans-serif" : "800 13.5px Tajawal, sans-serif";
           ctx.fillText(fitText(item.total, colEdges[4] - padX - 4), padX + 6, y + rowH / 2 + 5);
 
@@ -812,7 +810,7 @@
         ctx.textAlign = "right";
         summaryLines.forEach((line, idx) => {
           const isLast = idx === summaryLines.length - 1;
-          ctx.fillStyle = isLast ? "#f6dec0" : "#e7dfd6";
+          ctx.fillStyle = isLast ? "#1f1915" : "#3a312c";
           ctx.font = isLast
             ? (isThermal ? "800 16px Tajawal, sans-serif" : "800 20px Tajawal, sans-serif")
             : (isThermal ? "700 13px Tajawal, sans-serif" : "700 16px Tajawal, sans-serif");
@@ -823,7 +821,7 @@
         const ribY = sumTop + summaryH + 10;
         drawDividerWithRibbon(ribY, ribbonScale);
         ctx.textAlign = "center";
-        ctx.fillStyle = "#f3d8b8";
+        ctx.fillStyle = "#1f1915";
         ctx.font = isThermal ? "700 13px Tajawal, sans-serif" : "700 16px Tajawal, sans-serif";
         ctx.fillText("شكراً لثقتج واختيارج ملك ستور • تتهنّين بمشترياتج", width / 2, ribY + 36);
 
