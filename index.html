@@ -322,6 +322,7 @@
       </div>
       <div id="couponMsg" style="font-size:0.78rem;font-weight:700;min-height:14px;"></div>
       <div id="cartTotals" style="font-size:0.9rem;line-height:1.75;background:#faf7f4;padding:11px;border-radius:12px;"></div>
+      <button type="button" id="openInvoiceBtn" style="width:100%;border:1.5px solid var(--gold);border-radius:12px;background:linear-gradient(135deg,#1d1815,#2e231b);color:#f3d8b8;padding:11px;font-size:0.9rem;font-weight:800;cursor:pointer;">إصدار وصل / طباعة</button>
       <button class="checkout-btn" id="checkoutWaBtn">إرسال الطلب عبر واتساب</button>
       <button class="ghost-btn" id="copyOrderBtn">نسخ نص الطلب</button>
     </div>
@@ -679,6 +680,183 @@
     document.getElementById("openCartFab").addEventListener("click", openCart);
 
     saveCart(); saveFavs(); saveOrders();
+
+    window.openInvoiceModal = () => {
+      if (!cart.length) { showToast("السلة فارغة"); return; }
+      const { subtotal, discount, afterDiscount, isFreeShip, fee } = calcTotals();
+      const cityEl = document.getElementById("citySelect");
+      const cityLabel = cityEl ? cityEl.options[cityEl.selectedIndex].text : "";
+      const invNo = "MS-" + Date.now().toString().slice(-6);
+
+      document.getElementById("invMeta").textContent = `رقم الوصل: ${invNo} • ${new Date().toLocaleString("ar-IQ")}`;
+      const fmtNum = (n) => Number(n || 0).toLocaleString("en-US");
+      document.getElementById("invRows").innerHTML = cart.map((i) => `
+        <tr>
+          <td style="padding:8px 6px;text-align:right;line-height:1.35;">
+            <div style="font-weight:700;">${escapeHtml(i.name)}</div>
+            ${i.color ? `<div style="font-size:0.68rem;color:#b3a89d;">${escapeHtml(i.color)}</div>` : ""}
+          </td>
+          <td style="padding:8px 4px;text-align:center;color:#f3d8b8;font-weight:700;">${escapeHtml(i.size || "—")}</td>
+          <td style="padding:8px 4px;text-align:center;font-weight:700;">${i.qty}</td>
+          <td style="padding:8px 4px;text-align:center;"><span class="inv-money">${fmtNum(i.priceNum)}<span class="inv-cur">د.ع</span></span></td>
+          <td style="padding:8px 6px;text-align:left;font-weight:800;color:#f6dec0;"><span class="inv-money">${fmtNum(i.priceNum * i.qty)}<span class="inv-cur">د.ع</span></span></td>
+        </tr>
+      `).join("");
+
+      document.getElementById("invSummary").innerHTML = `
+        <div>المحافظة: <b>${escapeHtml(cityLabel)}</b></div>
+        <div>المجموع الفرعي: <b>${formatIQD(subtotal)}</b></div>
+        ${discount > 0 ? `<div style="color:#86efac;">الخصم: <b>- ${formatIQD(discount)}</b></div>` : ""}
+        <div>التوصيل: <b>${isFreeShip ? "مجاني" : formatIQD(fee)}</b></div>
+        <div style="font-size:1rem;color:#f6dec0;margin-top:4px;">المجموع الكلي: <b>${formatIQD(afterDiscount + fee)}</b></div>
+      `;
+      document.getElementById("invoiceModal").classList.add("open");
+    };
+
+    document.getElementById("openInvoiceBtn")?.addEventListener("click", () => window.openInvoiceModal());
+    document.getElementById("closeInvoiceBtn")?.addEventListener("click", () => document.getElementById("invoiceModal").classList.remove("open"));
+    document.getElementById("printInvoiceBtn")?.addEventListener("click", () => window.print());
+    document.getElementById("waInvoiceBtn")?.addEventListener("click", () => {
+      if (!cart.length) return;
+      const text = buildOrderText();
+      window.open(`https://wa.me/${storeSettings.whatsapp}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+    });
+
   </script>
+
+  <!-- Luxury Invoice Modal -->
+  <div class="modal-backdrop" id="invoiceModal">
+    <div class="modal" style="background:#171412;color:#f7f3ee;border:1.5px solid rgba(207,163,114,0.48);max-width:580px;padding:14px;">
+      <div class="head-row" style="border-bottom-color:rgba(207,163,114,0.28);padding-bottom:8px;">
+        <h3 style="color:#f3d8b8;font-size:1rem;">وصل حجز ملك ستور</h3>
+        <button class="x-btn" id="closeInvoiceBtn" type="button">✕</button>
+      </div>
+
+      <div id="invoiceSheet" style="position:relative;overflow:hidden;background:linear-gradient(170deg,#1f1915,#120f0d);border:1.5px solid #cfa372;border-radius:20px;padding:18px 14px;display:flex;flex-direction:column;gap:12px;">
+
+          <!-- Soft corner floral SVG (top-left) -->
+          <svg viewBox="0 0 120 120" style="position:absolute;top:-6px;left:-6px;width:78px;height:78px;pointer-events:none;opacity:0.85;" aria-hidden="true">
+            <path d="M10 110 C22 72, 48 44, 96 16" fill="none" stroke="#d8a79c" stroke-width="2.2" stroke-linecap="round"/>
+            <ellipse cx="44" cy="58" rx="12" ry="6" transform="rotate(-38 44 58)" fill="#9b7b66" opacity="0.55"/>
+            <ellipse cx="66" cy="40" rx="12" ry="6" transform="rotate(-20 66 40)" fill="#9b7b66" opacity="0.55"/>
+            <g transform="translate(26,28)">
+              <ellipse cx="0" cy="-11" rx="7" ry="11" fill="#e5b8ad" opacity="0.9"/>
+              <ellipse cx="11" cy="-3" rx="11" ry="7" fill="#d9a397" opacity="0.9"/>
+              <ellipse cx="7" cy="10" rx="7" ry="11" fill="#e5b8ad" opacity="0.9"/>
+              <ellipse cx="-8" cy="9" rx="11" ry="7" fill="#cfa094" opacity="0.9"/>
+              <ellipse cx="-11" cy="-4" rx="7" ry="11" fill="#e5b8ad" opacity="0.9"/>
+              <circle cx="0" cy="0" r="5" fill="#f3d8b8"/>
+            </g>
+          </svg>
+
+          <!-- Soft corner floral SVG (bottom-right) -->
+          <svg viewBox="0 0 120 120" style="position:absolute;bottom:-6px;right:-6px;width:78px;height:78px;pointer-events:none;opacity:0.85;transform:rotate(180deg);" aria-hidden="true">
+            <path d="M10 110 C22 72, 48 44, 96 16" fill="none" stroke="#d8a79c" stroke-width="2.2" stroke-linecap="round"/>
+            <ellipse cx="44" cy="58" rx="12" ry="6" transform="rotate(-38 44 58)" fill="#9b7b66" opacity="0.55"/>
+            <ellipse cx="66" cy="40" rx="12" ry="6" transform="rotate(-20 66 40)" fill="#9b7b66" opacity="0.55"/>
+            <g transform="translate(26,28)">
+              <ellipse cx="0" cy="-11" rx="7" ry="11" fill="#e5b8ad" opacity="0.9"/>
+              <ellipse cx="11" cy="-3" rx="11" ry="7" fill="#d9a397" opacity="0.9"/>
+              <ellipse cx="7" cy="10" rx="7" ry="11" fill="#e5b8ad" opacity="0.9"/>
+              <ellipse cx="-8" cy="9" rx="11" ry="7" fill="#cfa094" opacity="0.9"/>
+              <ellipse cx="-11" cy="-4" rx="7" ry="11" fill="#e5b8ad" opacity="0.9"/>
+              <circle cx="0" cy="0" r="5" fill="#f3d8b8"/>
+            </g>
+          </svg>
+
+        <div style="position:relative;z-index:1;text-align:center;border-bottom:1px dashed rgba(207,163,114,0.35);padding-bottom:10px;">
+          <img src="./logo.jpg" alt="ملك ستور" style="width:60px;height:60px;border-radius:50%;object-fit:cover;border:2px solid #cfa372;margin-bottom:6px;" onerror="this.style.display='none'" />
+          <div style="font-size:1.3rem;font-weight:800;color:#f6dec0;">ملك ستور</div>
+          <div style="font-size:0.84rem;color:#e5b8ad;font-weight:700;">حلوه انتي مثل الكوت • تفاصيل طلبج</div>
+
+          <!-- Delicate ribbon bow accent -->
+          <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 2px;">
+            <span style="flex:1;max-width:86px;height:1px;background:linear-gradient(90deg,transparent,rgba(229,184,173,0.65));"></span>
+            <svg viewBox="0 0 90 36" style="width:66px;height:26px;" aria-hidden="true">
+              <path d="M45 18 C34 7, 15 5, 11 17 C8 27, 26 30, 45 18 Z" fill="#dfa99e" opacity="0.92"/>
+              <path d="M45 18 C56 7, 75 5, 79 17 C82 27, 64 30, 45 18 Z" fill="#cfa372" opacity="0.9"/>
+              <path d="M42 21 L29 34 L36 34 L45 24 Z" fill="#dfa99e" opacity="0.88"/>
+              <path d="M48 21 L61 34 L54 34 L45 24 Z" fill="#cfa372" opacity="0.88"/>
+              <rect x="40" y="13" width="10" height="10" rx="4" fill="#f3d8b8"/>
+            </svg>
+            <span style="flex:1;max-width:86px;height:1px;background:linear-gradient(270deg,transparent,rgba(229,184,173,0.65));"></span>
+          </div>
+
+          <div id="invMeta" style="font-size:0.72rem;color:#b3a89d;margin-top:2px;"></div>
+        </div>
+
+        <div class="inv-table-wrap" style="position:relative;z-index:1;width:100%;overflow-x:auto;border-radius:12px;border:1px solid rgba(207,163,114,0.28);">
+          <table class="inv-table" style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:0.78rem;">
+            <colgroup>
+              <col style="width:34%;" />
+              <col style="width:14%;" />
+              <col style="width:11%;" />
+              <col style="width:20%;" />
+              <col style="width:21%;" />
+            </colgroup>
+            <thead>
+              <tr style="background:rgba(207,163,114,0.2);color:#f6dec0;">
+                <th style="padding:8px 6px;border-bottom:1px solid rgba(207,163,114,0.28);text-align:right;">الصنف</th>
+                <th style="padding:8px 4px;border-bottom:1px solid rgba(207,163,114,0.28);text-align:center;">القياس</th>
+                <th style="padding:8px 4px;border-bottom:1px solid rgba(207,163,114,0.28);text-align:center;">العدد</th>
+                <th style="padding:8px 4px;border-bottom:1px solid rgba(207,163,114,0.28);text-align:center;">السعر</th>
+                <th style="padding:8px 6px;border-bottom:1px solid rgba(207,163,114,0.28);text-align:left;">المجموع</th>
+              </tr>
+            </thead>
+            <tbody id="invRows"></tbody>
+          </table>
+        </div>
+
+        <div id="invSummary" style="position:relative;z-index:1;background:rgba(207,163,114,0.08);border:1px solid rgba(207,163,114,0.25);border-radius:14px;padding:12px;font-size:0.86rem;line-height:1.85;"></div>
+
+        <div style="position:relative;z-index:1;text-align:center;color:#f3d8b8;font-size:0.84rem;font-weight:700;padding-top:2px;">
+
+          <!-- Delicate ribbon bow accent -->
+          <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 2px;">
+            <span style="flex:1;max-width:86px;height:1px;background:linear-gradient(90deg,transparent,rgba(229,184,173,0.65));"></span>
+            <svg viewBox="0 0 90 36" style="width:66px;height:26px;" aria-hidden="true">
+              <path d="M45 18 C34 7, 15 5, 11 17 C8 27, 26 30, 45 18 Z" fill="#dfa99e" opacity="0.92"/>
+              <path d="M45 18 C56 7, 75 5, 79 17 C82 27, 64 30, 45 18 Z" fill="#cfa372" opacity="0.9"/>
+              <path d="M42 21 L29 34 L36 34 L45 24 Z" fill="#dfa99e" opacity="0.88"/>
+              <path d="M48 21 L61 34 L54 34 L45 24 Z" fill="#cfa372" opacity="0.88"/>
+              <rect x="40" y="13" width="10" height="10" rx="4" fill="#f3d8b8"/>
+            </svg>
+            <span style="flex:1;max-width:86px;height:1px;background:linear-gradient(270deg,transparent,rgba(229,184,173,0.65));"></span>
+          </div>
+
+          شكراً لثقتج واختيارج ملك ستور • تتهنّين بمشترياتج
+        </div>
+      </div>
+
+      <div class="inv-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+        <button type="button" id="printInvoiceBtn" style="flex:1;border:none;border-radius:12px;background:linear-gradient(135deg,#e7c69c,#b5844e);color:#120f0d;padding:11px;font-weight:800;cursor:pointer;">طباعة</button>
+        <button type="button" id="waInvoiceBtn" style="flex:1;border:none;border-radius:12px;background:#15803d;color:#fff;padding:11px;font-weight:800;cursor:pointer;">إرسال واتساب</button>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    .inv-table th, .inv-table td {
+      border-right: 1px solid rgba(207,163,114,0.16);
+      border-bottom: 1px solid rgba(207,163,114,0.16);
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+    }
+    .inv-table th:last-child, .inv-table td:last-child { border-right: none; }
+    .inv-money { white-space: nowrap; font-variant-numeric: tabular-nums; direction: ltr; display: inline-block; }
+    .inv-cur { display: block; font-size: 0.65rem; color: #c7bbb0; direction: rtl; }
+    @media (min-width: 520px) {
+      .inv-table { font-size: 0.85rem !important; }
+      .inv-cur { display: inline; font-size: 0.78rem; margin-right: 3px; }
+    }
+    @media print {
+      body > *:not(#invoiceModal) { display: none !important; }
+      #invoiceModal { display: block !important; position: static !important; background: #fff !important; padding: 0 !important; }
+      #invoiceModal .modal { max-width: 100% !important; border: none !important; box-shadow: none !important; }
+      #invoiceModal .head-row, #invoiceModal .inv-actions { display: none !important; }
+      #invoiceSheet { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+
 </body>
 </html>
