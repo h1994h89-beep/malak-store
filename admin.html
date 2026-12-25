@@ -49,8 +49,9 @@
     .stat-label { font-size: 0.78rem; color: var(--muted); font-weight: 700; }
     .stat-val { font-size: 1.55rem; font-weight: 800; color: #f6dec0; margin-top: 6px; }
     .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-    .tab-btn { background: var(--surface); color: var(--muted); border: 1px solid var(--border); padding: 10px 16px; border-radius: 999px; font-size: 0.86rem; font-weight: 800; cursor: pointer; }
+    .tab-btn { background: var(--surface); color: var(--muted); border: 1px solid var(--border); padding: 10px 16px; border-radius: 999px; font-size: 0.86rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
     .tab-btn.active { background: var(--gold); color: #120f0d; border-color: var(--gold); }
+    .tab-badge { background: #ef4444; color: #fff; font-size: 0.72rem; padding: 1px 7px; border-radius: 999px; font-weight: 800; }
     .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 20px; }
     .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
     .panel-head h2 { font-size: 1.05rem; font-weight: 800; color: #f6dec0; }
@@ -78,10 +79,35 @@
     .b-sold { background: rgba(239,68,68,0.18); color: #fca5a5; }
     .b-sale { background: rgba(207,163,114,0.2); color: #f6dec0; }
     .p-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-    .mini-btn { padding: 5px 9px; border-radius: 9px; font-size: 0.74rem; font-weight: 700; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; }
+    .mini-btn { padding: 6px 11px; border-radius: 9px; font-size: 0.76rem; font-weight: 700; border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; }
+    .orders-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+    .order-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 18px; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+    .order-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .order-status { font-size: 0.74rem; padding: 3px 10px; border-radius: 999px; font-weight: 800; background: rgba(207,163,114,0.18); color: #f6dec0; border: 1px solid var(--border); }
+    .order-status.printed { background: rgba(34,197,94,0.16); color: #86efac; border-color: rgba(34,197,94,0.35); }
+    .order-items { font-size: 0.82rem; color: var(--muted); background: rgba(15,13,12,0.55); border-radius: 12px; padding: 10px; line-height: 1.75; }
     .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(16px); background: #f6dec0; color: #120f0d; padding: 10px 18px; border-radius: 999px; font-size: 0.86rem; font-weight: 800; opacity: 0; pointer-events: none; transition: all 0.25s ease; z-index: 80; }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     .hidden { display: none !important; }
+
+    /* Invoice Modal */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 70; display: none; justify-content: center; align-items: center; padding: 14px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: 100%; max-width: 580px; max-height: 92vh; overflow-y: auto; background: #171412; color: #f7f3ee; border: 1.5px solid rgba(207,163,114,0.48); border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 11px; }
+    .head-row { display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; border-bottom: 1px solid rgba(207,163,114,0.28); }
+    .x-btn { width: 32px; height: 32px; border-radius: 50%; border: none; background: #2b2420; color: #f7f3ee; font-weight: 800; cursor: pointer; }
+    .inv-table th, .inv-table td { border-right: 1px solid rgba(207,163,114,0.16); border-bottom: 1px solid rgba(207,163,114,0.16); word-wrap: break-word; overflow-wrap: anywhere; }
+    .inv-table th:last-child, .inv-table td:last-child { border-right: none; }
+    .inv-money { white-space: nowrap; font-variant-numeric: tabular-nums; direction: ltr; display: inline-block; }
+    .inv-cur { display: block; font-size: 0.65rem; color: #c7bbb0; direction: rtl; }
+    @media (min-width: 520px) { .inv-table { font-size: 0.85rem !important; } .inv-cur { display: inline; font-size: 0.78rem; margin-right: 3px; } }
+    @media print {
+      body > *:not(#invoiceModal) { display: none !important; }
+      #invoiceModal { display: block !important; position: static !important; background: #fff !important; padding: 0 !important; }
+      #invoiceModal .modal { max-width: 100% !important; border: none !important; box-shadow: none !important; }
+      #invoiceModal .head-row, #invoiceModal .inv-actions { display: none !important; }
+      #invoiceSheet { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
   </style>
 </head>
 <body>
@@ -91,7 +117,7 @@
         <div class="brand-badge">M</div>
         <div>
           <h1>ملك ستور • استوديو الإدارة</h1>
-          <p>رفع مباشر للصور والفيديو بدون روابط</p>
+          <p>إدارة الطلبات، طباعة الوصول، ورفع الصور والفيديو</p>
         </div>
       </div>
       <div class="hdr-actions">
@@ -110,16 +136,37 @@
       <div class="stat-card"><div class="stat-label">إجمالي الموديلات</div><div class="stat-val" id="statTotal">0</div></div>
       <div class="stat-card"><div class="stat-label">متوفر للطلب</div><div class="stat-val" id="statAvail">0</div></div>
       <div class="stat-card"><div class="stat-label">نفذت الكمية</div><div class="stat-val" id="statSold">0</div></div>
-      <div class="stat-card"><div class="stat-label">عروض وخصومات</div><div class="stat-val" id="statSale">0</div></div>
+      <div class="stat-card"><div class="stat-label">الطلبات الواردة</div><div class="stat-val" id="statOrders">0</div></div>
       <div class="stat-card"><div class="stat-label">إجمالي الزيارات</div><div class="stat-val" id="statViews">0</div></div>
     </section>
 
     <div class="tabs">
-      <button class="tab-btn active" data-tab="productsTab" type="button">المنتجات والإضافة</button>
+      <button class="tab-btn active" data-tab="ordersTab" type="button">
+        <span>الطلبات والوصول</span>
+        <span class="tab-badge" id="newOrdersBadge">0</span>
+      </button>
+      <button class="tab-btn" data-tab="productsTab" type="button">المنتجات والإضافة</button>
       <button class="tab-btn" data-tab="settingsTab" type="button">إعدادات المتجر والكوبونات</button>
     </div>
 
-    <section id="productsTab" style="display:flex;flex-direction:column;gap:18px;">
+    <section id="ordersTab" class="panel">
+      <div class="panel-head">
+        <h2>إدارة الطلبات الواردة</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <select id="orderStatusFilter" style="background:var(--surface-2);color:var(--ink);border:1px solid var(--border);border-radius:10px;padding:7px 11px;font-size:0.82rem;font-weight:700;">
+            <option value="all">كل الطلبات</option>
+            <option value="جديد">جديد</option>
+            <option value="تمت الطباعة">تمت الطباعة</option>
+          </select>
+          <span id="ordersCountLabel" style="font-size:0.82rem;color:var(--muted);">0 طلب</span>
+        </div>
+      </div>
+      <div class="orders-grid" id="adminOrdersGrid">
+        <p style="color:var(--muted);padding:12px;">جاري تحميل الطلبات...</p>
+      </div>
+    </section>
+
+    <section id="productsTab" class="hidden" style="display:flex;flex-direction:column;gap:18px;">
       <div class="panel">
         <div class="panel-head">
           <h2 id="formTitle">إضافة موديل جديد</h2>
@@ -199,6 +246,47 @@
     </section>
   </main>
 
+  <!-- Luxury Invoice Modal -->
+  <div class="modal-backdrop" id="invoiceModal">
+    <div class="modal">
+      <div class="head-row">
+        <h3 style="color:#f3d8b8;font-size:1rem;">وصل حجز ملك ستور</h3>
+        <button class="x-btn" id="closeInvoiceBtn" type="button">✕</button>
+      </div>
+      <div id="invoiceSheet" style="position:relative;overflow:hidden;background:linear-gradient(170deg,#1f1915,#120f0d);border:1.5px solid #cfa372;border-radius:20px;padding:18px 14px;display:flex;flex-direction:column;gap:12px;">
+        <div style="position:relative;z-index:1;text-align:center;border-bottom:1px dashed rgba(207,163,114,0.35);padding-bottom:10px;">
+          <img src="./logo.jpg" alt="ملك ستور" style="width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid #cfa372;margin-bottom:6px;" onerror="this.style.display='none'" />
+          <div style="font-size:1.3rem;font-weight:800;color:#f6dec0;">ملك ستور</div>
+          <div style="font-size:0.84rem;color:#e5b8ad;font-weight:700;">حلوه انتي مثل الكوت • تفاصيل طلبج</div>
+          <div id="invMeta" style="font-size:0.72rem;color:#b3a89d;margin-top:4px;"></div>
+        </div>
+        <div style="width:100%;overflow-x:auto;border-radius:12px;border:1px solid rgba(207,163,114,0.28);">
+          <table class="inv-table" style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:0.78rem;">
+            <colgroup>
+              <col style="width:34%;" /><col style="width:14%;" /><col style="width:11%;" /><col style="width:20%;" /><col style="width:21%;" />
+            </colgroup>
+            <thead>
+              <tr style="background:rgba(207,163,114,0.2);color:#f6dec0;">
+                <th style="padding:8px 6px;text-align:right;">الصنف</th>
+                <th style="padding:8px 4px;text-align:center;">القياس</th>
+                <th style="padding:8px 4px;text-align:center;">العدد</th>
+                <th style="padding:8px 4px;text-align:center;">السعر</th>
+                <th style="padding:8px 6px;text-align:left;">المجموع</th>
+              </tr>
+            </thead>
+            <tbody id="invRows"></tbody>
+          </table>
+        </div>
+        <div id="invSummary" style="background:rgba(207,163,114,0.08);border:1px solid rgba(207,163,114,0.25);border-radius:14px;padding:12px;font-size:0.86rem;line-height:1.85;"></div>
+        <div style="text-align:center;color:#f3d8b8;font-size:0.84rem;font-weight:700;">شكراً لثقتج واختيارج ملك ستور • تتهنّين بمشترياتج</div>
+      </div>
+      <div class="inv-actions" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" id="printInvoiceBtn" style="flex:1;border:none;border-radius:12px;background:linear-gradient(135deg,#e7c69c,#b5844e);color:#120f0d;padding:11px;font-weight:800;cursor:pointer;">طباعة الوصل</button>
+        <button type="button" id="markPrintedFromModalBtn" style="flex:1;border:1px solid var(--border);border-radius:12px;background:#241e1a;color:#f6dec0;padding:11px;font-weight:800;cursor:pointer;">تحديد كـ تمت الطباعة</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script type="module">
@@ -218,7 +306,7 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    let products = [], uploadedImages = [], uploadedVideo = "", toastTimer = null;
+    let products = [], orders = [], uploadedImages = [], uploadedVideo = "", toastTimer = null, activeOrderId = null;
 
     const showToast = (msg) => {
       const t = document.getElementById("toast");
@@ -228,15 +316,118 @@
     const parsePrice = (v) => Number(String(v || "0").replace(/[^\d]/g, "")) || 0;
     const hasSale = (p) => parsePrice(p.oldPrice) > parsePrice(p.price) && parsePrice(p.price) > 0;
     const escapeHtml = (s) => String(s || "").replace(/[&<>"']/g, (m) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    const formatIQD = (num) => `${Number(num || 0).toLocaleString("en-US")} د.ع`;
 
     document.querySelectorAll(".tab-btn").forEach((btn) => btn.addEventListener("click", () => {
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       const tab = btn.dataset.tab;
+      document.getElementById("ordersTab").classList.toggle("hidden", tab !== "ordersTab");
       document.getElementById("productsTab").classList.toggle("hidden", tab !== "productsTab");
       document.getElementById("settingsTab").classList.toggle("hidden", tab !== "settingsTab");
     }));
 
+    // Orders listener
+    onSnapshot(query(collection(db, "orders"), orderBy("createdAt", "desc")), (snap) => {
+      orders = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const newCount = orders.filter((o) => (o.status || "جديد") !== "تمت الطباعة").length;
+      document.getElementById("statOrders").textContent = orders.length;
+      document.getElementById("newOrdersBadge").textContent = newCount;
+      renderOrders();
+    }, () => {
+      document.getElementById("adminOrdersGrid").innerHTML = `<p style="color:#fca5a5;">تعذر قراءة الطلبات من Firestore. تحقق من قواعد الصلاحيات.</p>`;
+    });
+
+    function renderOrders() {
+      const filter = document.getElementById("orderStatusFilter").value;
+      const list = orders.filter((o) => filter === "all" || (o.status || "جديد") === filter);
+      document.getElementById("ordersCountLabel").textContent = `${list.length} طلب`;
+      const grid = document.getElementById("adminOrdersGrid");
+      if (!list.length) {
+        grid.innerHTML = `<p style="color:var(--muted);padding:12px;">لا توجد طلبات مطابقة حالياً.</p>`;
+        return;
+      }
+      grid.innerHTML = list.map((o) => {
+        const isPrinted = (o.status || "جديد") === "تمت الطباعة";
+        const itemsText = Array.isArray(o.items) && o.items.length
+          ? o.items.map((i) => `• ${escapeHtml(i.name)} ${i.size ? `[${escapeHtml(i.size)}]` : ""} ${i.color ? `(${escapeHtml(i.color)})` : ""} × ${i.qty}`).join("<br>")
+          : escapeHtml(o.text || "");
+        return `
+          <article class="order-card">
+            <div class="order-top">
+              <div>
+                <b style="color:#f6dec0;">${escapeHtml(o.invNo || "طلب")}</b>
+                <div style="font-size:0.75rem;color:var(--muted);">${escapeHtml(o.date || "")}</div>
+              </div>
+              <span class="order-status ${isPrinted ? "printed" : ""}">${escapeHtml(o.status || "جديد")}</span>
+            </div>
+            <div style="font-size:0.86rem;font-weight:700;">
+              المحافظة: ${escapeHtml(o.cityLabel || "—")} • الإجمالي: <span style="color:#f3d7b4;">${escapeHtml(o.total || "")}</span>
+            </div>
+            <div class="order-items">${itemsText}</div>
+            <div class="p-actions">
+              <button type="button" class="btn btn-gold" onclick="window.openOrderInvoice('${o.id}')">فتح الوصل وطباعة</button>
+              <button type="button" class="mini-btn" onclick="window.markOrderPrinted('${o.id}')">تمت الطباعة</button>
+              <button type="button" class="mini-btn" style="color:#fca5a5;" onclick="window.deleteOrder('${o.id}')">حذف</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("orderStatusFilter").addEventListener("change", renderOrders);
+
+    window.openOrderInvoice = (id) => {
+      const o = orders.find((x) => x.id === id);
+      if (!o) return;
+      activeOrderId = o.id;
+      const items = Array.isArray(o.items) ? o.items : [];
+      const fmtNum = (n) => Number(n || 0).toLocaleString("en-US");
+      document.getElementById("invMeta").textContent = `وصل إدارة • رقم: ${o.invNo || "—"} • ${o.date || ""}`;
+      document.getElementById("invRows").innerHTML = items.length ? items.map((i) => `
+        <tr>
+          <td style="padding:8px 6px;text-align:right;line-height:1.35;">
+            <div style="font-weight:700;">${escapeHtml(i.name || "")}</div>
+            ${i.color ? `<div style="font-size:0.68rem;color:#b3a89d;">${escapeHtml(i.color)}</div>` : ""}
+          </td>
+          <td style="padding:8px 4px;text-align:center;color:#f3d8b8;font-weight:700;">${escapeHtml(i.size || "—")}</td>
+          <td style="padding:8px 4px;text-align:center;font-weight:700;">${Number(i.qty || 1)}</td>
+          <td style="padding:8px 4px;text-align:center;"><span class="inv-money">${fmtNum(i.priceNum)}<span class="inv-cur">د.ع</span></span></td>
+          <td style="padding:8px 6px;text-align:left;font-weight:800;color:#f6dec0;"><span class="inv-money">${fmtNum((i.priceNum || 0) * (i.qty || 1))}<span class="inv-cur">د.ع</span></span></td>
+        </tr>
+      `).join("") : `<tr><td colspan="5" style="padding:12px;text-align:center;color:#b3a89d;">${escapeHtml(o.text || "لا توجد تفاصيل أصناف")}</td></tr>`;
+
+      const subtotal = o.subtotal ?? 0;
+      const discount = o.discount ?? 0;
+      const fee = o.fee ?? 0;
+      const afterDiscount = o.afterDiscount ?? Math.max(0, subtotal - discount);
+      document.getElementById("invSummary").innerHTML = `
+        <div>المحافظة: <b>${escapeHtml(o.cityLabel || "—")}</b></div>
+        <div>المجموع الفرعي: <b>${formatIQD(subtotal)}</b></div>
+        ${discount > 0 ? `<div style="color:#86efac;">الخصم: <b>- ${formatIQD(discount)}</b></div>` : ""}
+        <div>التوصيل: <b>${o.isFreeShip ? "مجاني" : formatIQD(fee)}</b></div>
+        <div style="font-size:1rem;color:#f6dec0;margin-top:4px;">المجموع الكلي: <b>${escapeHtml(o.total || formatIQD(afterDiscount + fee))}</b></div>
+      `;
+      document.getElementById("invoiceModal").classList.add("open");
+    };
+
+    window.markOrderPrinted = async (id) => {
+      await updateDoc(doc(db, "orders", id), { status: "تمت الطباعة" });
+      showToast("تم تحديث حالة الطلب إلى تمت الطباعة");
+    };
+    window.deleteOrder = async (id) => {
+      if (!confirm("حذف هذا الطلب من السجل؟")) return;
+      await deleteDoc(doc(db, "orders", id));
+      showToast("تم حذف الطلب");
+    };
+    document.getElementById("closeInvoiceBtn").addEventListener("click", () => document.getElementById("invoiceModal").classList.remove("open"));
+    document.getElementById("printInvoiceBtn").addEventListener("click", () => window.print());
+    document.getElementById("markPrintedFromModalBtn").addEventListener("click", async () => {
+      if (!activeOrderId) return;
+      await window.markOrderPrinted(activeOrderId);
+    });
+
+    // Quick sizes
     document.querySelectorAll(".qsize-btn").forEach((btn) => btn.addEventListener("click", () => {
       document.getElementById("pSizes").value = btn.dataset.val;
       showToast("تم تطبيق القياسات");
@@ -312,7 +503,6 @@
       document.getElementById("statTotal").textContent = products.length;
       document.getElementById("statSold").textContent = products.filter((p) => p.soldOut).length;
       document.getElementById("statAvail").textContent = Math.max(0, products.length - products.filter((p) => p.soldOut).length);
-      document.getElementById("statSale").textContent = products.filter(hasSale).length;
       renderAdminList();
     });
 
