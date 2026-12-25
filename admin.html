@@ -520,29 +520,108 @@
     });
     document.getElementById("printInvoiceBtn").addEventListener("click", () => window.print());
     document.getElementById("downloadPngBtn").addEventListener("click", async () => {
-      const sheet = document.getElementById("invoiceSheet");
       try {
-        const rect = sheet.getBoundingClientRect();
-        const svgData = `
-          <svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(rect.width)}" height="${Math.round(rect.height)}">
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
+        const sheet = document.getElementById("invoiceSheet");
+        const isThermal = sheet.classList.contains("thermal-58");
+        const width = isThermal ? 384 : 640;
+
+        // Clone sheet offscreen to capture exact 5-column table layout cleanly
+        const clone = sheet.cloneNode(true);
+        clone.style.position = "fixed";
+        clone.style.left = "-9999px";
+        clone.style.top = "0";
+        clone.style.width = `${width}px`;
+        clone.style.maxWidth = `${width}px`;
+        clone.style.margin = "0";
+        clone.style.borderRadius = isThermal ? "10px" : "20px";
+        clone.style.border = "2px solid #cfa372";
+        clone.style.background = "linear-gradient(170deg,#1f1915,#120f0d)";
+        clone.style.padding = isThermal ? "16px 12px" : "22px 18px";
+        clone.style.overflow = "visible";
+        clone.classList.remove("thermal-58");
+
+        // Ensure SVG/CSS table renders with crisp thermal sizing
+        const cloneTable = clone.querySelector(".inv-table");
+        if (cloneTable) {
+          cloneTable.style.fontSize = isThermal ? "12px" : "15px";
+        }
+        clone.querySelectorAll(".inv-cur").forEach((el) => {
+          el.style.display = "inline";
+          el.style.fontSize = isThermal ? "11px" : "13px";
+          el.style.marginRight = "2px";
+        });
+        clone.querySelectorAll("svg[aria-hidden=\"true\"]").forEach((svg) => {
+          if (isThermal) svg.style.display = "none";
+        });
+
+        document.body.appendChild(clone);
+        await new Promise((r) => requestAnimationFrame(r));
+        const rect = clone.getBoundingClientRect();
+        const height = Math.max(420, Math.ceil(rect.height + 16));
+
+        const serialized = new XMLSerializer().serializeToString(clone);
+        document.body.removeChild(clone);
+
+        const svgMarkup = `
+          <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
             <foreignObject width="100%" height="100%">
-              <div xmlns="http://www.w3.org/1999/xhtml" dir="rtl" style="font-family:Tajawal,sans-serif;background:#161210;color:#f7f3ee;padding:18px;border:2px solid #cfa372;border-radius:16px;">
-                <h2 style="text-align:center;color:#f6dec0;margin-bottom:6px;">ملك ستور</h2>
-                <div style="text-align:center;color:#b3a89d;font-size:12px;margin-bottom:12px;">${escapeHtml(document.getElementById("invMeta").textContent)}</div>
-                <div style="font-size:13px;line-height:1.8;">${document.getElementById("invSummary").innerHTML}</div>
+              <div xmlns="http://www.w3.org/1999/xhtml" dir="rtl" style="font-family:'Tajawal',system-ui,sans-serif;background:#120f0d;padding:8px;">
+                ${serialized}
               </div>
             </foreignObject>
           </svg>`;
-        const blob = new Blob([svgData], { type: "image/svg+xml;charset=utf-8" });
+
+        const svgBlob = new Blob([svgMarkup], { type: "image/svg+xml;charset=utf-8" });
+        const svgUrl = URL.createObjectURL(svgBlob);
+
+        const blob = await new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            canvas.width = width * 2;
+            canvas.height = height * 2;
+            const ctx = canvas.getContext("2d");
+            ctx.scale(2, 2);
+            ctx.fillStyle = "#120f0d";
+            ctx.fillRect(0, 0, width, height);
+            ctx.drawImage(img, 0, 0, width, height);
+            URL.revokeObjectURL(svgUrl);
+            canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("blob"))), "image/png");
+          };
+          img.onerror = (err) => {
+            URL.revokeObjectURL(svgUrl);
+            reject(err);
+          };
+          img.src = svgUrl;
+        });
+
+        const fileName = `malak-invoice-${activeOrderId || "order"}.png`;
+        const file = new File([blob], fileName, { type: "image/png" });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: "وصل ملك ستور" });
+            showToast("تمت مشاركة الوصل كصورة PNG");
+            return;
+          } catch (shareErr) {
+            if (shareErr && shareErr.name === "AbortError") return;
+          }
+        }
+
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `malak-invoice-${activeOrderId || "order"}.svg`;
+        a.download = fileName;
+        document.body.appendChild(a);
         a.click();
-        URL.revokeObjectURL(url);
-        showToast("تم تنزيل ملف الوصل للمشاركة مع تطبيق الطابعة");
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        showToast("تم حفظ الوصل كصورة PNG بنجاح");
       } catch {
-        showToast("تعذر حفظ الوصل، استخدم زر الطباعة");
+        showToast("تعذر حفظ الصورة، استخدم زر الطباعة");
       }
     });
     document.getElementById("markPrintedFromModalBtn").addEventListener("click", async () => {
