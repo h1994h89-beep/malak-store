@@ -322,7 +322,6 @@
       </div>
       <div id="couponMsg" style="font-size:0.78rem;font-weight:700;min-height:14px;"></div>
       <div id="cartTotals" style="font-size:0.9rem;line-height:1.75;background:#faf7f4;padding:11px;border-radius:12px;"></div>
-      <button type="button" id="openInvoiceBtn" style="width:100%;border:1.5px solid var(--gold);border-radius:12px;background:linear-gradient(135deg,#1d1815,#2e231b);color:#f3d8b8;padding:11px;font-size:0.9rem;font-weight:800;cursor:pointer;">إصدار وصل / طباعة</button>
       <button class="checkout-btn" id="checkoutWaBtn">إرسال الطلب عبر واتساب</button>
       <button class="ghost-btn" id="copyOrderBtn">نسخ نص الطلب</button>
     </div>
@@ -652,14 +651,47 @@
     document.getElementById("closeCartBtn").addEventListener("click", () => document.getElementById("cartDrawer").classList.remove("open"));
     document.getElementById("copyOrderBtn").addEventListener("click", () => { if (cart.length) { navigator.clipboard?.writeText(buildOrderText()); showToast("تم نسخ نص الطلب"); } });
 
-    document.getElementById("checkoutWaBtn").addEventListener("click", () => {
+    function dispatchOrderToWhatsAppAndAdminInvoice() {
       if (!cart.length) return;
       const text = buildOrderText();
-      const { afterDiscount, fee } = calcTotals();
-      ordersHistory.unshift({ date: new Date().toLocaleDateString("ar-IQ"), total: formatIQD(afterDiscount + fee), text });
-      ordersHistory = ordersHistory.slice(0, 15);
+      const { subtotal, discount, afterDiscount, isFreeShip, fee } = calcTotals();
+      const cityEl = document.getElementById("citySelect");
+      const cityLabel = cityEl ? cityEl.options[cityEl.selectedIndex].text : "";
+      const invNo = "MS-" + Date.now().toString().slice(-6);
+      const snapshotItems = cart.map((i) => ({ ...i }));
+
+      ordersHistory.unshift({
+        invNo,
+        date: new Date().toLocaleString("ar-IQ"),
+        cityLabel,
+        subtotal,
+        discount,
+        fee,
+        isFreeShip,
+        total: formatIQD(afterDiscount + fee),
+        items: snapshotItems,
+        text
+      });
+      ordersHistory = ordersHistory.slice(0, 25);
       saveOrders();
+
       window.open(`https://wa.me/${storeSettings.whatsapp}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+      window.openInvoiceModal({
+        invNo,
+        dateStr: new Date().toLocaleString("ar-IQ"),
+        cityLabel,
+        subtotal,
+        discount,
+        afterDiscount,
+        isFreeShip,
+        fee,
+        items: snapshotItems
+      });
+      showToast("تم إرسال الطلب وتحرير الوصل للإدارة");
+    }
+
+    document.getElementById("checkoutWaBtn").addEventListener("click", () => {
+      dispatchOrderToWhatsAppAndAdminInvoice();
     });
 
     document.getElementById("sizeGuideBtn").addEventListener("click", () => document.getElementById("sizeModal").classList.add("open"));
@@ -667,7 +699,13 @@
 
     document.getElementById("ordersBtn").addEventListener("click", () => {
       document.getElementById("ordersListBox").innerHTML = ordersHistory.length
-        ? ordersHistory.map((o) => `<div style="padding:10px 0;border-bottom:1px solid var(--border);font-size:0.84rem;"><b>${escapeHtml(o.date)}</b> — <span style="color:var(--gold-dark);font-weight:800;">${escapeHtml(o.total)}</span><pre style="white-space:pre-wrap;margin-top:6px;font-family:inherit;color:var(--muted);">${escapeHtml(o.text)}</pre></div>`).join("")
+        ? ordersHistory.map((o, idx) => `<div style="padding:10px 0;border-bottom:1px solid var(--border);font-size:0.84rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div><b>${escapeHtml(o.date)}</b> — <span style="color:var(--gold-dark);font-weight:800;">${escapeHtml(o.total)}</span></div>
+              ${Array.isArray(o.items) && o.items.length ? `<button type="button" class="chip-btn" onclick="window.openSavedInvoice(${idx})">وصل الإدارة</button>` : ""}
+            </div>
+            <pre style="white-space:pre-wrap;margin-top:6px;font-family:inherit;color:var(--muted);">${escapeHtml(o.text)}</pre>
+          </div>`).join("")
         : `<p style="color:var(--muted);text-align:center;padding:20px;">لا توجد طلبات محفوظة بعد.</p>`;
       document.getElementById("ordersModal").classList.add("open");
     });
@@ -681,16 +719,23 @@
 
     saveCart(); saveFavs(); saveOrders();
 
-    window.openInvoiceModal = () => {
-      if (!cart.length) { showToast("السلة فارغة"); return; }
-      const { subtotal, discount, afterDiscount, isFreeShip, fee } = calcTotals();
+    window.openInvoiceModal = (orderData = null) => {
+      const items = orderData?.items || cart;
+      if (!items.length) { showToast("السلة فارغة"); return; }
+      const calc = calcTotals();
+      const subtotal = orderData?.subtotal ?? calc.subtotal;
+      const discount = orderData?.discount ?? calc.discount;
+      const afterDiscount = orderData?.afterDiscount ?? calc.afterDiscount;
+      const isFreeShip = orderData?.isFreeShip ?? calc.isFreeShip;
+      const fee = orderData?.fee ?? calc.fee;
       const cityEl = document.getElementById("citySelect");
-      const cityLabel = cityEl ? cityEl.options[cityEl.selectedIndex].text : "";
-      const invNo = "MS-" + Date.now().toString().slice(-6);
+      const cityLabel = orderData?.cityLabel || (cityEl ? cityEl.options[cityEl.selectedIndex].text : "");
+      const invNo = orderData?.invNo || ("MS-" + Date.now().toString().slice(-6));
+      const dateStr = orderData?.dateStr || new Date().toLocaleString("ar-IQ");
 
-      document.getElementById("invMeta").textContent = `رقم الوصل: ${invNo} • ${new Date().toLocaleString("ar-IQ")}`;
+      document.getElementById("invMeta").textContent = `وصل إدارة • رقم: ${invNo} • ${dateStr}`;
       const fmtNum = (n) => Number(n || 0).toLocaleString("en-US");
-      document.getElementById("invRows").innerHTML = cart.map((i) => `
+      document.getElementById("invRows").innerHTML = items.map((i) => `
         <tr>
           <td style="padding:8px 6px;text-align:right;line-height:1.35;">
             <div style="font-weight:700;">${escapeHtml(i.name)}</div>
@@ -711,6 +756,22 @@
         <div style="font-size:1rem;color:#f6dec0;margin-top:4px;">المجموع الكلي: <b>${formatIQD(afterDiscount + fee)}</b></div>
       `;
       document.getElementById("invoiceModal").classList.add("open");
+    };
+
+    window.openSavedInvoice = (idx) => {
+      const o = ordersHistory[idx];
+      if (!o || !Array.isArray(o.items)) return;
+      window.openInvoiceModal({
+        invNo: o.invNo || ("MS-" + String(idx + 1).padStart(6, "0")),
+        dateStr: o.date,
+        cityLabel: o.cityLabel || "",
+        subtotal: o.subtotal ?? 0,
+        discount: o.discount ?? 0,
+        afterDiscount: Math.max(0, (o.subtotal ?? 0) - (o.discount ?? 0)),
+        isFreeShip: Boolean(o.isFreeShip),
+        fee: o.fee ?? 0,
+        items: o.items
+      });
     };
 
     document.getElementById("openInvoiceBtn")?.addEventListener("click", () => window.openInvoiceModal());
