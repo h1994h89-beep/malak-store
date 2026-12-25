@@ -93,20 +93,40 @@
     /* Invoice Modal */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 70; display: none; justify-content: center; align-items: center; padding: 14px; }
     .modal-backdrop.open { display: flex; }
-    .modal { width: 100%; max-width: 580px; max-height: 92vh; overflow-y: auto; background: #171412; color: #f7f3ee; border: 1.5px solid rgba(207,163,114,0.48); border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 11px; }
-    .head-row { display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; border-bottom: 1px solid rgba(207,163,114,0.28); }
+    .modal { width: 100%; max-width: 600px; max-height: 92vh; overflow-y: auto; background: #171412; color: #f7f3ee; border: 1.5px solid rgba(207,163,114,0.48); border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 11px; }
+    .head-row { display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; border-bottom: 1px solid rgba(207,163,114,0.28); gap: 8px; flex-wrap: wrap; }
     .x-btn { width: 32px; height: 32px; border-radius: 50%; border: none; background: #2b2420; color: #f7f3ee; font-weight: 800; cursor: pointer; }
+
+    #invoiceSheet {
+      position: relative; overflow: hidden;
+      background: linear-gradient(170deg,#1f1915,#120f0d);
+      border: 1.5px solid #cfa372; border-radius: 20px;
+      padding: 18px 14px; display: flex; flex-direction: column; gap: 12px;
+      transition: max-width 0.2s ease, padding 0.2s ease;
+    }
+    #invoiceSheet.thermal-58 {
+      max-width: 300px; margin: 0 auto; border-radius: 10px;
+      padding: 12px 8px; border-style: dashed;
+    }
+    #invoiceSheet.thermal-58 svg[aria-hidden="true"] { display: none; }
+    #invoiceSheet.thermal-58 .inv-table { font-size: 0.7rem !important; }
+    #invoiceSheet.thermal-58 .inv-cur { display: inline; font-size: 0.65rem; margin-right: 2px; }
+
+    .inv-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 0.78rem; }
+    .inv-table th { white-space: nowrap; }
     .inv-table th, .inv-table td { border-right: 1px solid rgba(207,163,114,0.16); border-bottom: 1px solid rgba(207,163,114,0.16); word-wrap: break-word; overflow-wrap: anywhere; }
     .inv-table th:last-child, .inv-table td:last-child { border-right: none; }
     .inv-money { white-space: nowrap; font-variant-numeric: tabular-nums; direction: ltr; display: inline-block; }
     .inv-cur { display: block; font-size: 0.65rem; color: #c7bbb0; direction: rtl; }
     @media (min-width: 520px) { .inv-table { font-size: 0.85rem !important; } .inv-cur { display: inline; font-size: 0.78rem; margin-right: 3px; } }
+
     @media print {
       body > *:not(#invoiceModal) { display: none !important; }
       #invoiceModal { display: block !important; position: static !important; background: #fff !important; padding: 0 !important; }
-      #invoiceModal .modal { max-width: 100% !important; border: none !important; box-shadow: none !important; }
+      #invoiceModal .modal { max-width: 100% !important; border: none !important; box-shadow: none !important; background: #fff !important; padding: 0 !important; }
       #invoiceModal .head-row, #invoiceModal .inv-actions { display: none !important; }
       #invoiceSheet { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      #invoiceSheet.thermal-58 { width: 58mm !important; max-width: 58mm !important; margin: 0 !important; border: none !important; }
     }
   </style>
 </head>
@@ -246,24 +266,72 @@
     </section>
   </main>
 
-  <!-- Luxury Invoice Modal -->
+  <!-- Luxury Invoice Modal (Restored Floral & Ribbon + 58mm Thermal Toggle + PNG Export) -->
   <div class="modal-backdrop" id="invoiceModal">
     <div class="modal">
       <div class="head-row">
         <h3 style="color:#f3d8b8;font-size:1rem;">وصل حجز ملك ستور</h3>
-        <button class="x-btn" id="closeInvoiceBtn" type="button">✕</button>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="mini-btn" id="toggleThermalBtn" type="button">وضع حراري 58mm</button>
+          <button class="x-btn" id="closeInvoiceBtn" type="button">✕</button>
+        </div>
       </div>
-      <div id="invoiceSheet" style="position:relative;overflow:hidden;background:linear-gradient(170deg,#1f1915,#120f0d);border:1.5px solid #cfa372;border-radius:20px;padding:18px 14px;display:flex;flex-direction:column;gap:12px;">
+
+      <div id="invoiceSheet">
+        <!-- Soft corner floral SVG (top-left) -->
+        <svg viewBox="0 0 120 120" style="position:absolute;top:-6px;left:-6px;width:76px;height:76px;pointer-events:none;opacity:0.85;" aria-hidden="true">
+          <path d="M10 110 C22 72, 48 44, 96 16" fill="none" stroke="#d8a79c" stroke-width="2.2" stroke-linecap="round"/>
+          <ellipse cx="44" cy="58" rx="12" ry="6" transform="rotate(-38 44 58)" fill="#9b7b66" opacity="0.55"/>
+          <ellipse cx="66" cy="40" rx="12" ry="6" transform="rotate(-20 66 40)" fill="#9b7b66" opacity="0.55"/>
+          <g transform="translate(26,28)">
+            <ellipse cx="0" cy="-11" rx="7" ry="11" fill="#e5b8ad" opacity="0.9"/>
+            <ellipse cx="11" cy="-3" rx="11" ry="7" fill="#d9a397" opacity="0.9"/>
+            <ellipse cx="7" cy="10" rx="7" ry="11" fill="#e5b8ad" opacity="0.9"/>
+            <ellipse cx="-8" cy="9" rx="11" ry="7" fill="#cfa094" opacity="0.9"/>
+            <ellipse cx="-11" cy="-4" rx="7" ry="11" fill="#e5b8ad" opacity="0.9"/>
+            <circle cx="0" cy="0" r="5" fill="#f3d8b8"/>
+          </g>
+        </svg>
+
+        <!-- Soft corner floral SVG (bottom-right) -->
+        <svg viewBox="0 0 120 120" style="position:absolute;bottom:-6px;right:-6px;width:76px;height:76px;pointer-events:none;opacity:0.85;transform:rotate(180deg);" aria-hidden="true">
+          <path d="M10 110 C22 72, 48 44, 96 16" fill="none" stroke="#d8a79c" stroke-width="2.2" stroke-linecap="round"/>
+          <ellipse cx="44" cy="58" rx="12" ry="6" transform="rotate(-38 44 58)" fill="#9b7b66" opacity="0.55"/>
+          <ellipse cx="66" cy="40" rx="12" ry="6" transform="rotate(-20 66 40)" fill="#9b7b66" opacity="0.55"/>
+          <g transform="translate(26,28)">
+            <ellipse cx="0" cy="-11" rx="7" ry="11" fill="#e5b8ad" opacity="0.9"/>
+            <ellipse cx="11" cy="-3" rx="11" ry="7" fill="#d9a397" opacity="0.9"/>
+            <ellipse cx="7" cy="10" rx="7" ry="11" fill="#e5b8ad" opacity="0.9"/>
+            <ellipse cx="-8" cy="9" rx="11" ry="7" fill="#cfa094" opacity="0.9"/>
+            <ellipse cx="-11" cy="-4" rx="7" ry="11" fill="#e5b8ad" opacity="0.9"/>
+            <circle cx="0" cy="0" r="5" fill="#f3d8b8"/>
+          </g>
+        </svg>
+
         <div style="position:relative;z-index:1;text-align:center;border-bottom:1px dashed rgba(207,163,114,0.35);padding-bottom:10px;">
           <img src="./logo.jpg" alt="ملك ستور" style="width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid #cfa372;margin-bottom:6px;" onerror="this.style.display='none'" />
           <div style="font-size:1.3rem;font-weight:800;color:#f6dec0;">ملك ستور</div>
           <div style="font-size:0.84rem;color:#e5b8ad;font-weight:700;">حلوه انتي مثل الكوت • تفاصيل طلبج</div>
-          <div id="invMeta" style="font-size:0.72rem;color:#b3a89d;margin-top:4px;"></div>
+
+          <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:5px 0 3px;">
+            <span style="flex:1;max-width:86px;height:1px;background:linear-gradient(90deg,transparent,rgba(229,184,173,0.65));"></span>
+            <svg viewBox="0 0 90 36" style="width:66px;height:26px;" aria-hidden="true">
+              <path d="M45 18 C34 7, 15 5, 11 17 C8 27, 26 30, 45 18 Z" fill="#dfa99e" opacity="0.92"/>
+              <path d="M45 18 C56 7, 75 5, 79 17 C82 27, 64 30, 45 18 Z" fill="#cfa372" opacity="0.9"/>
+              <path d="M42 21 L29 34 L36 34 L45 24 Z" fill="#dfa99e" opacity="0.88"/>
+              <path d="M48 21 L61 34 L54 34 L45 24 Z" fill="#cfa372" opacity="0.88"/>
+              <rect x="40" y="13" width="10" height="10" rx="4" fill="#f3d8b8"/>
+            </svg>
+            <span style="flex:1;max-width:86px;height:1px;background:linear-gradient(270deg,transparent,rgba(229,184,173,0.65));"></span>
+          </div>
+
+          <div id="invMeta" style="font-size:0.72rem;color:#b3a89d;margin-top:2px;"></div>
         </div>
-        <div style="width:100%;overflow-x:auto;border-radius:12px;border:1px solid rgba(207,163,114,0.28);">
-          <table class="inv-table" style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:0.78rem;">
+
+        <div style="position:relative;z-index:1;width:100%;overflow-x:auto;border-radius:12px;border:1px solid rgba(207,163,114,0.28);">
+          <table class="inv-table">
             <colgroup>
-              <col style="width:34%;" /><col style="width:14%;" /><col style="width:11%;" /><col style="width:20%;" /><col style="width:21%;" />
+              <col style="width:34%;" /><col style="width:15%;" /><col style="width:12%;" /><col style="width:19%;" /><col style="width:20%;" />
             </colgroup>
             <thead>
               <tr style="background:rgba(207,163,114,0.2);color:#f6dec0;">
@@ -277,12 +345,29 @@
             <tbody id="invRows"></tbody>
           </table>
         </div>
-        <div id="invSummary" style="background:rgba(207,163,114,0.08);border:1px solid rgba(207,163,114,0.25);border-radius:14px;padding:12px;font-size:0.86rem;line-height:1.85;"></div>
-        <div style="text-align:center;color:#f3d8b8;font-size:0.84rem;font-weight:700;">شكراً لثقتج واختيارج ملك ستور • تتهنّين بمشترياتج</div>
+
+        <div id="invSummary" style="position:relative;z-index:1;background:rgba(207,163,114,0.08);border:1px solid rgba(207,163,114,0.25);border-radius:14px;padding:12px;font-size:0.86rem;line-height:1.85;"></div>
+
+        <div style="position:relative;z-index:1;text-align:center;color:#f3d8b8;font-size:0.84rem;font-weight:700;padding-top:2px;">
+          <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 3px;">
+            <span style="flex:1;max-width:86px;height:1px;background:linear-gradient(90deg,transparent,rgba(229,184,173,0.65));"></span>
+            <svg viewBox="0 0 90 36" style="width:66px;height:26px;" aria-hidden="true">
+              <path d="M45 18 C34 7, 15 5, 11 17 C8 27, 26 30, 45 18 Z" fill="#dfa99e" opacity="0.92"/>
+              <path d="M45 18 C56 7, 75 5, 79 17 C82 27, 64 30, 45 18 Z" fill="#cfa372" opacity="0.9"/>
+              <path d="M42 21 L29 34 L36 34 L45 24 Z" fill="#dfa99e" opacity="0.88"/>
+              <path d="M48 21 L61 34 L54 34 L45 24 Z" fill="#cfa372" opacity="0.88"/>
+              <rect x="40" y="13" width="10" height="10" rx="4" fill="#f3d8b8"/>
+            </svg>
+            <span style="flex:1;max-width:86px;height:1px;background:linear-gradient(270deg,transparent,rgba(229,184,173,0.65));"></span>
+          </div>
+          شكراً لثقتج واختيارج ملك ستور • تتهنّين بمشترياتج
+        </div>
       </div>
+
       <div class="inv-actions" style="display:flex;gap:8px;flex-wrap:wrap;">
         <button type="button" id="printInvoiceBtn" style="flex:1;border:none;border-radius:12px;background:linear-gradient(135deg,#e7c69c,#b5844e);color:#120f0d;padding:11px;font-weight:800;cursor:pointer;">طباعة الوصل</button>
-        <button type="button" id="markPrintedFromModalBtn" style="flex:1;border:1px solid var(--border);border-radius:12px;background:#241e1a;color:#f6dec0;padding:11px;font-weight:800;cursor:pointer;">تحديد كـ تمت الطباعة</button>
+        <button type="button" id="downloadPngBtn" style="flex:1;border:1px solid var(--border);border-radius:12px;background:#2a221d;color:#f6dec0;padding:11px;font-weight:800;cursor:pointer;">حفظ صورة للطابعة</button>
+        <button type="button" id="markPrintedFromModalBtn" style="flex:1;border:1px solid var(--border);border-radius:12px;background:#1e2a22;color:#86efac;padding:11px;font-weight:800;cursor:pointer;">تمت الطباعة</button>
       </div>
     </div>
   </div>
@@ -384,29 +469,36 @@
       const items = Array.isArray(o.items) ? o.items : [];
       const fmtNum = (n) => Number(n || 0).toLocaleString("en-US");
       document.getElementById("invMeta").textContent = `وصل إدارة • رقم: ${o.invNo || "—"} • ${o.date || ""}`;
-      document.getElementById("invRows").innerHTML = items.length ? items.map((i) => `
-        <tr>
-          <td style="padding:8px 6px;text-align:right;line-height:1.35;">
-            <div style="font-weight:700;">${escapeHtml(i.name || "")}</div>
-            ${i.color ? `<div style="font-size:0.68rem;color:#b3a89d;">${escapeHtml(i.color)}</div>` : ""}
-          </td>
-          <td style="padding:8px 4px;text-align:center;color:#f3d8b8;font-weight:700;">${escapeHtml(i.size || "—")}</td>
-          <td style="padding:8px 4px;text-align:center;font-weight:700;">${Number(i.qty || 1)}</td>
-          <td style="padding:8px 4px;text-align:center;"><span class="inv-money">${fmtNum(i.priceNum)}<span class="inv-cur">د.ع</span></span></td>
-          <td style="padding:8px 6px;text-align:left;font-weight:800;color:#f6dec0;"><span class="inv-money">${fmtNum((i.priceNum || 0) * (i.qty || 1))}<span class="inv-cur">د.ع</span></span></td>
-        </tr>
-      `).join("") : `<tr><td colspan="5" style="padding:12px;text-align:center;color:#b3a89d;">${escapeHtml(o.text || "لا توجد تفاصيل أصناف")}</td></tr>`;
+      document.getElementById("invRows").innerHTML = items.length ? items.map((i) => {
+        const priceNum = parsePrice(i.priceNum ?? i.price);
+        const qty = Number(i.qty || 1);
+        return `
+          <tr>
+            <td style="padding:8px 6px;text-align:right;line-height:1.35;">
+              <div style="font-weight:700;">${escapeHtml(i.name || "")}</div>
+              ${i.color ? `<div style="font-size:0.68rem;color:#b3a89d;">${escapeHtml(i.color)}</div>` : ""}
+            </td>
+            <td style="padding:8px 4px;text-align:center;color:#f3d8b8;font-weight:700;">${escapeHtml(i.size || "—")}</td>
+            <td style="padding:8px 4px;text-align:center;font-weight:700;">${qty}</td>
+            <td style="padding:8px 4px;text-align:center;"><span class="inv-money">${fmtNum(priceNum)}<span class="inv-cur">د.ع</span></span></td>
+            <td style="padding:8px 6px;text-align:left;font-weight:800;color:#f6dec0;"><span class="inv-money">${fmtNum(priceNum * qty)}<span class="inv-cur">د.ع</span></span></td>
+          </tr>
+        `;
+      }).join("") : `<tr><td colspan="5" style="padding:12px;text-align:center;color:#b3a89d;">${escapeHtml(o.text || "لا توجد تفاصيل أصناف")}</td></tr>`;
 
-      const subtotal = o.subtotal ?? 0;
-      const discount = o.discount ?? 0;
-      const fee = o.fee ?? 0;
-      const afterDiscount = o.afterDiscount ?? Math.max(0, subtotal - discount);
+      const calcSubtotal = items.reduce((sum, i) => sum + (parsePrice(i.priceNum ?? i.price) * Number(i.qty || 1)), 0);
+      const subtotal = items.length ? calcSubtotal : Number(o.subtotal ?? 0);
+      const discount = Number(o.discount ?? 0);
+      const fee = Number(o.fee ?? 0);
+      const afterDiscount = Math.max(0, subtotal - discount);
+      const grandTotal = afterDiscount + fee;
+
       document.getElementById("invSummary").innerHTML = `
         <div>المحافظة: <b>${escapeHtml(o.cityLabel || "—")}</b></div>
         <div>المجموع الفرعي: <b>${formatIQD(subtotal)}</b></div>
         ${discount > 0 ? `<div style="color:#86efac;">الخصم: <b>- ${formatIQD(discount)}</b></div>` : ""}
         <div>التوصيل: <b>${o.isFreeShip ? "مجاني" : formatIQD(fee)}</b></div>
-        <div style="font-size:1rem;color:#f6dec0;margin-top:4px;">المجموع الكلي: <b>${escapeHtml(o.total || formatIQD(afterDiscount + fee))}</b></div>
+        <div style="font-size:1rem;color:#f6dec0;margin-top:4px;">المجموع الكلي: <b>${formatIQD(grandTotal)}</b></div>
       `;
       document.getElementById("invoiceModal").classList.add("open");
     };
@@ -421,7 +513,38 @@
       showToast("تم حذف الطلب");
     };
     document.getElementById("closeInvoiceBtn").addEventListener("click", () => document.getElementById("invoiceModal").classList.remove("open"));
+    document.getElementById("toggleThermalBtn").addEventListener("click", (e) => {
+      const sheet = document.getElementById("invoiceSheet");
+      const active = sheet.classList.toggle("thermal-58");
+      e.currentTarget.textContent = active ? "عرض فخم كامل" : "وضع حراري 58mm";
+    });
     document.getElementById("printInvoiceBtn").addEventListener("click", () => window.print());
+    document.getElementById("downloadPngBtn").addEventListener("click", async () => {
+      const sheet = document.getElementById("invoiceSheet");
+      try {
+        const rect = sheet.getBoundingClientRect();
+        const svgData = `
+          <svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(rect.width)}" height="${Math.round(rect.height)}">
+            <foreignObject width="100%" height="100%">
+              <div xmlns="http://www.w3.org/1999/xhtml" dir="rtl" style="font-family:Tajawal,sans-serif;background:#161210;color:#f7f3ee;padding:18px;border:2px solid #cfa372;border-radius:16px;">
+                <h2 style="text-align:center;color:#f6dec0;margin-bottom:6px;">ملك ستور</h2>
+                <div style="text-align:center;color:#b3a89d;font-size:12px;margin-bottom:12px;">${escapeHtml(document.getElementById("invMeta").textContent)}</div>
+                <div style="font-size:13px;line-height:1.8;">${document.getElementById("invSummary").innerHTML}</div>
+              </div>
+            </foreignObject>
+          </svg>`;
+        const blob = new Blob([svgData], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `malak-invoice-${activeOrderId || "order"}.svg`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("تم تنزيل ملف الوصل للمشاركة مع تطبيق الطابعة");
+      } catch {
+        showToast("تعذر حفظ الوصل، استخدم زر الطباعة");
+      }
+    });
     document.getElementById("markPrintedFromModalBtn").addEventListener("click", async () => {
       if (!activeOrderId) return;
       await window.markOrderPrinted(activeOrderId);
