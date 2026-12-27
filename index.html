@@ -98,7 +98,6 @@
     .recent-card img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
     .recent-card div { padding: 7px 9px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-
     .cart-fab {
       position: fixed; bottom: 68px; left: 16px; z-index: 40;
       display: flex; align-items: center; gap: 8px;
@@ -155,6 +154,20 @@
     .checkout-btn { width: 100%; border: none; border-radius: 12px; background: var(--wa); color: #fff; padding: 12px; font-size: 0.92rem; font-weight: 800; cursor: pointer; }
     .ghost-btn { width: 100%; border: 1px solid var(--border); border-radius: 12px; background: #faf7f4; color: var(--ink); padding: 10px; font-size: 0.86rem; font-weight: 700; cursor: pointer; }
     .empty { grid-column: 1 / -1; text-align: center; padding: 44px 16px; color: var(--muted); }
+
+    @media print {
+      body > *:not(#autoPrintReceipt) { display: none !important; }
+      #autoPrintReceipt {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        padding: 12px !important;
+        color: #000 !important;
+        background: #fff !important;
+        font-size: 13px !important;
+      }
+    }
+    #autoPrintReceipt { display: none; }
   </style>
 </head>
 <body>
@@ -238,6 +251,9 @@
 
   <div class="toast" id="toastBox"></div>
 
+  <!-- Auto Print Receipt (hidden on screen, printed automatically on WhatsApp checkout) -->
+  <div id="autoPrintReceipt" aria-hidden="true"></div>
+
   <!-- Quick View Modal -->
   <div class="modal-backdrop" id="quickModal">
     <div class="modal">
@@ -317,7 +333,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, collection, addDoc, onSnapshot, doc, setDoc, increment, query, orderBy, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, onSnapshot, doc, setDoc, increment, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDogdNVIMZwUY5c78yblImWejXEesifClM",
@@ -347,6 +363,7 @@
       deferredPrompt = null;
       document.getElementById("installBtn").style.display = "none";
     });
+
     let storeSettings = {
       whatsapp: "9647700000000", deliveryNote: "توصيل للكوت وجميع المحافظات",
       feeKut: 3000, feeBaghdad: 5000, feeOther: 6000, freeShipMin: 0, couponCode: "", couponPercent: 0
@@ -392,6 +409,7 @@
       localStorage.setItem("malak_favs", JSON.stringify(favorites));
       document.getElementById("favCount").textContent = favorites.length;
     };
+
     if (!sessionStorage.getItem("malak_visited")) {
       sessionStorage.setItem("malak_visited", "1");
       setDoc(doc(db, "stats", "visits"), { count: increment(1) }, { merge: true }).catch(() => {});
@@ -632,6 +650,45 @@
     document.getElementById("closeCartBtn").addEventListener("click", () => document.getElementById("cartDrawer").classList.remove("open"));
     document.getElementById("copyOrderBtn").addEventListener("click", () => { if (cart.length) { navigator.clipboard?.writeText(buildOrderText()); showToast("تم نسخ نص الطلب"); } });
 
+    function triggerAutoPrintReceipt(orderData) {
+      const box = document.getElementById("autoPrintReceipt");
+      if (!box) return;
+      const rowsHtml = (orderData.items || []).map((i, n) => `
+        <tr>
+          <td style="padding:6px 4px;border-bottom:1px dashed #999;">${n + 1}. ${escapeHtml(i.name)}${i.size ? ` [${escapeHtml(i.size)}]` : ""}${i.color ? ` (${escapeHtml(i.color)})` : ""}</td>
+          <td style="padding:6px 4px;border-bottom:1px dashed #999;text-align:center;">${i.qty}</td>
+          <td style="padding:6px 4px;border-bottom:1px dashed #999;text-align:left;">${formatIQD(i.priceNum * i.qty)}</td>
+        </tr>
+      `).join("");
+      box.innerHTML = `
+        <div style="text-align:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:10px;">
+          <div style="font-size:18px;font-weight:800;">ملك ستور | Malak Store</div>
+          <div style="font-size:12px;">حلوه انتي مثل الكوت</div>
+          <div style="font-size:12px;margin-top:4px;">رقم الوصل: <b>${escapeHtml(orderData.invNo)}</b> • ${escapeHtml(orderData.date)}</div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <thead>
+            <tr>
+              <th style="text-align:right;border-bottom:1px solid #000;padding:4px;">الصنف</th>
+              <th style="text-align:center;border-bottom:1px solid #000;padding:4px;">العدد</th>
+              <th style="text-align:left;border-bottom:1px solid #000;padding:4px;">المجموع</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div style="margin-top:10px;border-top:1px solid #000;padding-top:8px;font-size:13px;line-height:1.8;">
+          <div>المحافظة: <b>${escapeHtml(orderData.cityLabel)}</b></div>
+          <div>المجموع الفرعي: <b>${formatIQD(orderData.subtotal)}</b></div>
+          ${orderData.discount > 0 ? `<div>الخصم: <b>- ${formatIQD(orderData.discount)}</b></div>` : ""}
+          <div>التوصيل: <b>${orderData.isFreeShip ? "مجاني" : formatIQD(orderData.fee)}</b></div>
+          <div style="font-size:15px;">الإجمالي الكلي: <b>${escapeHtml(orderData.total)}</b></div>
+        </div>
+      `;
+      setTimeout(() => {
+        try { window.print(); } catch {}
+      }, 250);
+    }
+
     function dispatchOrderToWhatsAppAndAdminInvoice() {
       if (!cart.length) return;
       const text = buildOrderText();
@@ -656,7 +713,18 @@
         text,
         createdAt: Date.now()
       }).catch(() => {});
-      showToast("تم إرسال الطلب بنجاح");
+      triggerAutoPrintReceipt({
+        invNo,
+        date: new Date().toLocaleString("ar-IQ"),
+        cityLabel,
+        subtotal,
+        discount,
+        isFreeShip,
+        fee,
+        total: formatIQD(afterDiscount + fee),
+        items: snapshotItems
+      });
+      showToast("تم إرسال الطلب وفتح الطباعة");
     }
 
     document.getElementById("checkoutWaBtn").addEventListener("click", () => {
