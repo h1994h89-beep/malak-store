@@ -98,6 +98,7 @@
     .recent-card img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
     .recent-card div { padding: 7px 9px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+
     .cart-fab {
       position: fixed; bottom: 68px; left: 16px; z-index: 40;
       display: flex; align-items: center; gap: 8px;
@@ -154,20 +155,6 @@
     .checkout-btn { width: 100%; border: none; border-radius: 12px; background: var(--wa); color: #fff; padding: 12px; font-size: 0.92rem; font-weight: 800; cursor: pointer; }
     .ghost-btn { width: 100%; border: 1px solid var(--border); border-radius: 12px; background: #faf7f4; color: var(--ink); padding: 10px; font-size: 0.86rem; font-weight: 700; cursor: pointer; }
     .empty { grid-column: 1 / -1; text-align: center; padding: 44px 16px; color: var(--muted); }
-
-    @media print {
-      body > *:not(#autoPrintReceipt) { display: none !important; }
-      #autoPrintReceipt {
-        display: block !important;
-        position: static !important;
-        width: 100% !important;
-        padding: 12px !important;
-        color: #000 !important;
-        background: #fff !important;
-        font-size: 13px !important;
-      }
-    }
-    #autoPrintReceipt { display: none; }
   </style>
 </head>
 <body>
@@ -219,6 +206,8 @@
         <button class="chip-btn" id="favFilterBtn">♡ المفضلة (<span id="favCount">0</span>)</button>
         <button class="chip-btn" id="saleFilterBtn">% عروض وخصومات</button>
         <button class="chip-btn" id="sizeGuideBtn">دليل القياسات</button>
+        <button class="chip-btn" id="ordersBtn">طلباتي (<span id="ordersCount">0</span>)</button>
+        <button class="chip-btn" id="adminOrdersBtn">إدارة الطلبات</button>
       </div>
       <select class="sort-select" id="sortSelect">
         <option value="newest">الترتيب: الأحدث</option>
@@ -250,9 +239,6 @@
   </nav>
 
   <div class="toast" id="toastBox"></div>
-
-  <!-- Auto Print Receipt (hidden on screen, printed automatically on WhatsApp checkout) -->
-  <div id="autoPrintReceipt" aria-hidden="true"></div>
 
   <!-- Quick View Modal -->
   <div class="modal-backdrop" id="quickModal">
@@ -300,6 +286,17 @@
     </div>
   </div>
 
+  <!-- Orders History Modal -->
+  <div class="modal-backdrop" id="ordersModal">
+    <div class="modal">
+      <div class="head-row">
+        <h3>سجل طلباتي على هذا الجهاز</h3>
+        <button class="x-btn" id="closeOrdersBtn">✕</button>
+      </div>
+      <div id="ordersListBox"></div>
+    </div>
+  </div>
+
   <!-- Slide-over Cart Drawer -->
   <div class="drawer-backdrop" id="cartDrawer">
     <div class="drawer">
@@ -333,7 +330,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, collection, addDoc, onSnapshot, doc, setDoc, increment, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, collection, addDoc, onSnapshot, doc, setDoc, increment, query, orderBy, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDogdNVIMZwUY5c78yblImWejXEesifClM",
@@ -364,6 +361,7 @@
       document.getElementById("installBtn").style.display = "none";
     });
 
+    let adminPinFallback = "1234";
     let storeSettings = {
       whatsapp: "9647700000000", deliveryNote: "توصيل للكوت وجميع المحافظات",
       feeKut: 3000, feeBaghdad: 5000, feeOther: 6000, freeShipMin: 0, couponCode: "", couponPercent: 0
@@ -374,6 +372,7 @@
 
     let cart = JSON.parse(localStorage.getItem("malak_cart") || "[]");
     let favorites = JSON.parse(localStorage.getItem("malak_favs") || "[]");
+    let ordersHistory = JSON.parse(localStorage.getItem("malak_orders") || "[]");
     let recentIds = JSON.parse(localStorage.getItem("malak_recent") || "[]");
 
     let toastTimer = null;
@@ -408,6 +407,10 @@
     const saveFavs = () => {
       localStorage.setItem("malak_favs", JSON.stringify(favorites));
       document.getElementById("favCount").textContent = favorites.length;
+    };
+    const saveOrders = () => {
+      localStorage.setItem("malak_orders", JSON.stringify(ordersHistory));
+      document.getElementById("ordersCount").textContent = ordersHistory.length;
     };
 
     if (!sessionStorage.getItem("malak_visited")) {
@@ -650,45 +653,6 @@
     document.getElementById("closeCartBtn").addEventListener("click", () => document.getElementById("cartDrawer").classList.remove("open"));
     document.getElementById("copyOrderBtn").addEventListener("click", () => { if (cart.length) { navigator.clipboard?.writeText(buildOrderText()); showToast("تم نسخ نص الطلب"); } });
 
-    function triggerAutoPrintReceipt(orderData) {
-      const box = document.getElementById("autoPrintReceipt");
-      if (!box) return;
-      const rowsHtml = (orderData.items || []).map((i, n) => `
-        <tr>
-          <td style="padding:6px 4px;border-bottom:1px dashed #999;">${n + 1}. ${escapeHtml(i.name)}${i.size ? ` [${escapeHtml(i.size)}]` : ""}${i.color ? ` (${escapeHtml(i.color)})` : ""}</td>
-          <td style="padding:6px 4px;border-bottom:1px dashed #999;text-align:center;">${i.qty}</td>
-          <td style="padding:6px 4px;border-bottom:1px dashed #999;text-align:left;">${formatIQD(i.priceNum * i.qty)}</td>
-        </tr>
-      `).join("");
-      box.innerHTML = `
-        <div style="text-align:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:10px;">
-          <div style="font-size:18px;font-weight:800;">ملك ستور | Malak Store</div>
-          <div style="font-size:12px;">حلوه انتي مثل الكوت</div>
-          <div style="font-size:12px;margin-top:4px;">رقم الوصل: <b>${escapeHtml(orderData.invNo)}</b> • ${escapeHtml(orderData.date)}</div>
-        </div>
-        <table style="width:100%;border-collapse:collapse;font-size:12px;">
-          <thead>
-            <tr>
-              <th style="text-align:right;border-bottom:1px solid #000;padding:4px;">الصنف</th>
-              <th style="text-align:center;border-bottom:1px solid #000;padding:4px;">العدد</th>
-              <th style="text-align:left;border-bottom:1px solid #000;padding:4px;">المجموع</th>
-            </tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-        <div style="margin-top:10px;border-top:1px solid #000;padding-top:8px;font-size:13px;line-height:1.8;">
-          <div>المحافظة: <b>${escapeHtml(orderData.cityLabel)}</b></div>
-          <div>المجموع الفرعي: <b>${formatIQD(orderData.subtotal)}</b></div>
-          ${orderData.discount > 0 ? `<div>الخصم: <b>- ${formatIQD(orderData.discount)}</b></div>` : ""}
-          <div>التوصيل: <b>${orderData.isFreeShip ? "مجاني" : formatIQD(orderData.fee)}</b></div>
-          <div style="font-size:15px;">الإجمالي الكلي: <b>${escapeHtml(orderData.total)}</b></div>
-        </div>
-      `;
-      setTimeout(() => {
-        try { window.print(); } catch {}
-      }, 250);
-    }
-
     function dispatchOrderToWhatsAppAndAdminInvoice() {
       if (!cart.length) return;
       const text = buildOrderText();
@@ -697,7 +661,34 @@
       const cityLabel = cityEl ? cityEl.options[cityEl.selectedIndex].text : "";
       const invNo = "MS-" + Date.now().toString().slice(-6);
       const snapshotItems = cart.map((i) => ({ ...i }));
+
+      ordersHistory.unshift({
+        invNo,
+        date: new Date().toLocaleString("ar-IQ"),
+        cityLabel,
+        subtotal,
+        discount,
+        fee,
+        isFreeShip,
+        total: formatIQD(afterDiscount + fee),
+        items: snapshotItems,
+        text
+      });
+      ordersHistory = ordersHistory.slice(0, 25);
+      saveOrders();
+
       window.open(`https://wa.me/${storeSettings.whatsapp}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+      window.openInvoiceModal({
+        invNo,
+        dateStr: new Date().toLocaleString("ar-IQ"),
+        cityLabel,
+        subtotal,
+        discount,
+        afterDiscount,
+        isFreeShip,
+        fee,
+        items: snapshotItems
+      });
       addDoc(collection(db, "orders"), {
         invNo,
         date: new Date().toLocaleString("ar-IQ"),
@@ -713,18 +704,7 @@
         text,
         createdAt: Date.now()
       }).catch(() => {});
-      triggerAutoPrintReceipt({
-        invNo,
-        date: new Date().toLocaleString("ar-IQ"),
-        cityLabel,
-        subtotal,
-        discount,
-        isFreeShip,
-        fee,
-        total: formatIQD(afterDiscount + fee),
-        items: snapshotItems
-      });
-      showToast("تم إرسال الطلب وفتح الطباعة");
+      showToast("تم إرسال الطلب وتحرير الوصل للإدارة");
     }
 
     document.getElementById("checkoutWaBtn").addEventListener("click", () => {
@@ -733,14 +713,336 @@
 
     document.getElementById("sizeGuideBtn").addEventListener("click", () => document.getElementById("sizeModal").classList.add("open"));
     document.getElementById("closeSizeBtn").addEventListener("click", () => document.getElementById("sizeModal").classList.remove("open"));
-    
+
+    document.getElementById("ordersBtn").addEventListener("click", () => {
+      document.getElementById("ordersListBox").innerHTML = ordersHistory.length
+        ? ordersHistory.map((o, idx) => `<div style="padding:10px 0;border-bottom:1px solid var(--border);font-size:0.84rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <div><b>${escapeHtml(o.date)}</b> — <span style="color:var(--gold-dark);font-weight:800;">${escapeHtml(o.total)}</span></div>
+              ${Array.isArray(o.items) && o.items.length ? `<button type="button" class="chip-btn" onclick="window.openSavedInvoice(${idx})">وصل الإدارة</button>` : ""}
+            </div>
+            <pre style="white-space:pre-wrap;margin-top:6px;font-family:inherit;color:var(--muted);">${escapeHtml(o.text)}</pre>
+          </div>`).join("")
+        : `<p style="color:var(--muted);text-align:center;padding:20px;">لا توجد طلبات محفوظة بعد.</p>`;
+      document.getElementById("ordersModal").classList.add("open");
+    });
+    document.getElementById("closeOrdersBtn").addEventListener("click", () => document.getElementById("ordersModal").classList.remove("open"));
+
     document.getElementById("navHome").addEventListener("click", () => { onlyFavorites = false; onlySale = false; document.getElementById("favFilterBtn").classList.remove("active"); document.getElementById("saleFilterBtn").classList.remove("active"); renderProducts(); window.scrollTo({ top: 0, behavior: "smooth" }); });
     document.getElementById("navSale").addEventListener("click", () => { onlySale = true; document.getElementById("saleFilterBtn").classList.add("active"); renderProducts(); });
     document.getElementById("navFav").addEventListener("click", () => { onlyFavorites = true; document.getElementById("favFilterBtn").classList.add("active"); renderProducts(); });
     document.getElementById("navCart").addEventListener("click", openCart);
     document.getElementById("openCartFab").addEventListener("click", openCart);
 
-    saveCart(); saveFavs();
+    saveCart(); saveFavs(); saveOrders();
+
+    window.openInvoiceModal = (orderData = null) => {
+      const items = orderData?.items || cart;
+      if (!items.length) { showToast("السلة فارغة"); return; }
+      const calc = calcTotals();
+      const subtotal = orderData?.subtotal ?? calc.subtotal;
+      const discount = orderData?.discount ?? calc.discount;
+      const afterDiscount = orderData?.afterDiscount ?? calc.afterDiscount;
+      const isFreeShip = orderData?.isFreeShip ?? calc.isFreeShip;
+      const fee = orderData?.fee ?? calc.fee;
+      const cityEl = document.getElementById("citySelect");
+      const cityLabel = orderData?.cityLabel || (cityEl ? cityEl.options[cityEl.selectedIndex].text : "");
+      const invNo = orderData?.invNo || ("MS-" + Date.now().toString().slice(-6));
+      const dateStr = orderData?.dateStr || new Date().toLocaleString("ar-IQ");
+
+      document.getElementById("invMeta").textContent = `وصل إدارة • رقم: ${invNo} • ${dateStr}`;
+      const fmtNum = (n) => Number(n || 0).toLocaleString("en-US");
+      document.getElementById("invRows").innerHTML = items.map((i) => `
+        <tr>
+          <td style="padding:8px 6px;text-align:right;line-height:1.35;">
+            <div style="font-weight:700;">${escapeHtml(i.name)}</div>
+            ${i.color ? `<div style="font-size:0.68rem;color:#b3a89d;">${escapeHtml(i.color)}</div>` : ""}
+          </td>
+          <td style="padding:8px 4px;text-align:center;color:#f3d8b8;font-weight:700;">${escapeHtml(i.size || "—")}</td>
+          <td style="padding:8px 4px;text-align:center;font-weight:700;">${i.qty}</td>
+          <td style="padding:8px 4px;text-align:center;"><span class="inv-money">${fmtNum(i.priceNum)}<span class="inv-cur">د.ع</span></span></td>
+          <td style="padding:8px 6px;text-align:left;font-weight:800;color:#f6dec0;"><span class="inv-money">${fmtNum(i.priceNum * i.qty)}<span class="inv-cur">د.ع</span></span></td>
+        </tr>
+      `).join("");
+
+      document.getElementById("invSummary").innerHTML = `
+        <div>المحافظة: <b>${escapeHtml(cityLabel)}</b></div>
+        <div>المجموع الفرعي: <b>${formatIQD(subtotal)}</b></div>
+        ${discount > 0 ? `<div style="color:#86efac;">الخصم: <b>- ${formatIQD(discount)}</b></div>` : ""}
+        <div>التوصيل: <b>${isFreeShip ? "مجاني" : formatIQD(fee)}</b></div>
+        <div style="font-size:1rem;color:#f6dec0;margin-top:4px;">المجموع الكلي: <b>${formatIQD(afterDiscount + fee)}</b></div>
+      `;
+      document.getElementById("invoiceModal").classList.add("open");
+    };
+
+    window.openSavedInvoice = (idx) => {
+      const o = ordersHistory[idx];
+      if (!o || !Array.isArray(o.items)) return;
+      window.openInvoiceModal({
+        invNo: o.invNo || ("MS-" + String(idx + 1).padStart(6, "0")),
+        dateStr: o.date,
+        cityLabel: o.cityLabel || "",
+        subtotal: o.subtotal ?? 0,
+        discount: o.discount ?? 0,
+        afterDiscount: Math.max(0, (o.subtotal ?? 0) - (o.discount ?? 0)),
+        isFreeShip: Boolean(o.isFreeShip),
+        fee: o.fee ?? 0,
+        items: o.items
+      });
+    };
+
+    document.getElementById("openInvoiceBtn")?.addEventListener("click", () => window.openInvoiceModal());
+    document.getElementById("closeInvoiceBtn")?.addEventListener("click", () => document.getElementById("invoiceModal").classList.remove("open"));
+    document.getElementById("printInvoiceBtn")?.addEventListener("click", () => window.print());
+
+    // Admin Orders Tab (Firestore + PIN + Print)
+    let adminUnlocked = sessionStorage.getItem("malak_admin_ok") === "1";
+    let remoteOrders = [];
+
+    const renderAdminOrders = () => {
+      const box = document.getElementById("adminOrdersList");
+      if (!box) return;
+      if (!remoteOrders.length) {
+        box.innerHTML = `<p style="color:var(--muted);text-align:center;padding:20px;">لا توجد طلبات واردة حالياً.</p>`;
+        return;
+      }
+      box.innerHTML = remoteOrders.map((o) => `
+        <div style="padding:12px;border:1px solid var(--border);border-radius:14px;background:#faf7f4;display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div>
+              <b>${escapeHtml(o.invNo || "طلب")}</b> • <span style="font-size:0.78rem;color:var(--muted);">${escapeHtml(o.date || "")}</span>
+            </div>
+            <span class="pill pill-gold" style="color:var(--ink);">${escapeHtml(o.status || "جديد")}</span>
+          </div>
+          <div style="font-size:0.86rem;font-weight:800;color:var(--gold-dark);">
+            المحافظة: ${escapeHtml(o.cityLabel || "—")} • الإجمالي: ${escapeHtml(o.total || "")}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+            <button type="button" class="btn-add" style="max-width:170px;" onclick="window.openRemoteInvoice('${o.id}')">فتح الوصل وطباعة</button>
+            <button type="button" class="chip-btn" onclick="window.markOrderPrinted('${o.id}')">تمت الطباعة</button>
+          </div>
+        </div>
+      `).join("");
+    };
+
+    onSnapshot(query(collection(db, "orders"), orderBy("createdAt", "desc")), (snap) => {
+      remoteOrders = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      if (adminUnlocked) renderAdminOrders();
+    }, () => {});
+
+    const syncAdminView = () => {
+      document.getElementById("adminAuthBox").style.display = adminUnlocked ? "none" : "flex";
+      document.getElementById("adminOrdersPanel").style.display = adminUnlocked ? "flex" : "none";
+      if (adminUnlocked) renderAdminOrders();
+    };
+
+    document.getElementById("adminOrdersBtn")?.addEventListener("click", () => {
+      syncAdminView();
+      document.getElementById("adminOrdersModal").classList.add("open");
+    });
+    document.getElementById("closeAdminOrdersBtn")?.addEventListener("click", () => {
+      document.getElementById("adminOrdersModal").classList.remove("open");
+    });
+    document.getElementById("adminUnlockBtn")?.addEventListener("click", () => {
+      const pin = (document.getElementById("adminPinInput").value || "").trim();
+      const expected = storeSettings.adminPin || adminPinFallback;
+      if (pin === expected) {
+        adminUnlocked = true;
+        sessionStorage.setItem("malak_admin_ok", "1");
+        document.getElementById("adminPinMsg").textContent = "";
+        syncAdminView();
+      } else {
+        document.getElementById("adminPinMsg").textContent = "رمز الإدارة غير صحيح.";
+      }
+    });
+    document.getElementById("adminLockBtn")?.addEventListener("click", () => {
+      adminUnlocked = false;
+      sessionStorage.removeItem("malak_admin_ok");
+      syncAdminView();
+    });
+    window.openRemoteInvoice = (id) => {
+      const o = remoteOrders.find((x) => x.id === id);
+      if (!o) return;
+      window.openInvoiceModal({
+        invNo: o.invNo,
+        dateStr: o.date,
+        cityLabel: o.cityLabel,
+        subtotal: o.subtotal ?? 0,
+        discount: o.discount ?? 0,
+        afterDiscount: o.afterDiscount ?? Math.max(0, (o.subtotal ?? 0) - (o.discount ?? 0)),
+        isFreeShip: Boolean(o.isFreeShip),
+        fee: o.fee ?? 0,
+        items: Array.isArray(o.items) ? o.items : []
+      });
+    };
+    window.markOrderPrinted = (id) => {
+      updateDoc(doc(db, "orders", id), { status: "تمت الطباعة" }).then(() => showToast("تم تحديث حالة الطلب")).catch(() => {});
+    };
+
+    document.getElementById("waInvoiceBtn")?.addEventListener("click", () => {
+      if (!cart.length) return;
+      const text = buildOrderText();
+      window.open(`https://wa.me/${storeSettings.whatsapp}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+    });
+
   </script>
+
+  <!-- Admin Orders Modal (Firestore + PIN + Print) -->
+  <div class="modal-backdrop" id="adminOrdersModal">
+    <div class="modal" style="max-width:640px;">
+      <div class="head-row">
+        <h3>إدارة الطلبات (وصل الإدارة)</h3>
+        <button class="x-btn" id="closeAdminOrdersBtn" type="button">✕</button>
+      </div>
+      <div id="adminAuthBox" style="display:flex;flex-direction:column;gap:8px;background:#faf7f4;padding:12px;border-radius:14px;border:1px solid var(--border);">
+        <div style="font-size:0.84rem;font-weight:700;">أدخل رمز الإدارة لعرض الطلبات المركزية وطباعة الوصول:</div>
+        <div style="display:flex;gap:8px;">
+          <input type="password" id="adminPinInput" placeholder="رمز الإدارة (الافتراضي: 1234)" style="flex:1;padding:9px 12px;border:1px solid var(--border);border-radius:11px;font-size:0.88rem;" />
+          <button type="button" id="adminUnlockBtn" style="border:none;background:var(--ink);color:#f6e3cb;padding:0 16px;border-radius:11px;font-weight:800;cursor:pointer;">دخول</button>
+        </div>
+        <div id="adminPinMsg" style="font-size:0.78rem;color:var(--danger);min-height:14px;"></div>
+      </div>
+      <div id="adminOrdersPanel" style="display:none;flex-direction:column;gap:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <span style="font-size:0.82rem;color:var(--muted);">الطلبات الواردة مباشرة من المتجر:</span>
+          <button type="button" id="adminLockBtn" class="chip-btn">قفل</button>
+        </div>
+        <div id="adminOrdersList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Luxury Invoice Modal -->
+  <div class="modal-backdrop" id="invoiceModal">
+    <div class="modal" style="background:#171412;color:#f7f3ee;border:1.5px solid rgba(207,163,114,0.48);max-width:580px;padding:14px;">
+      <div class="head-row" style="border-bottom-color:rgba(207,163,114,0.28);padding-bottom:8px;">
+        <h3 style="color:#f3d8b8;font-size:1rem;">وصل حجز ملك ستور</h3>
+        <button class="x-btn" id="closeInvoiceBtn" type="button">✕</button>
+      </div>
+
+      <div id="invoiceSheet" style="position:relative;overflow:hidden;background:linear-gradient(170deg,#1f1915,#120f0d);border:1.5px solid #cfa372;border-radius:20px;padding:18px 14px;display:flex;flex-direction:column;gap:12px;">
+
+          <!-- Soft corner floral SVG (top-left) -->
+          <svg viewBox="0 0 120 120" style="position:absolute;top:-6px;left:-6px;width:76px;height:76px;pointer-events:none;opacity:0.85;" aria-hidden="true">
+            <path d="M10 110 C22 72, 48 44, 96 16" fill="none" stroke="#d8a79c" stroke-width="2.2" stroke-linecap="round"/>
+            <ellipse cx="44" cy="58" rx="12" ry="6" transform="rotate(-38 44 58)" fill="#9b7b66" opacity="0.55"/>
+            <ellipse cx="66" cy="40" rx="12" ry="6" transform="rotate(-20 66 40)" fill="#9b7b66" opacity="0.55"/>
+            <g transform="translate(26,28)">
+              <ellipse cx="0" cy="-11" rx="7" ry="11" fill="#e5b8ad" opacity="0.9"/>
+              <ellipse cx="11" cy="-3" rx="11" ry="7" fill="#d9a397" opacity="0.9"/>
+              <ellipse cx="7" cy="10" rx="7" ry="11" fill="#e5b8ad" opacity="0.9"/>
+              <ellipse cx="-8" cy="9" rx="11" ry="7" fill="#cfa094" opacity="0.9"/>
+              <ellipse cx="-11" cy="-4" rx="7" ry="11" fill="#e5b8ad" opacity="0.9"/>
+              <circle cx="0" cy="0" r="5" fill="#f3d8b8"/>
+            </g>
+          </svg>
+
+          <!-- Soft corner floral SVG (bottom-right) -->
+          <svg viewBox="0 0 120 120" style="position:absolute;bottom:-6px;right:-6px;width:76px;height:76px;pointer-events:none;opacity:0.85;transform:rotate(180deg);" aria-hidden="true">
+            <path d="M10 110 C22 72, 48 44, 96 16" fill="none" stroke="#d8a79c" stroke-width="2.2" stroke-linecap="round"/>
+            <ellipse cx="44" cy="58" rx="12" ry="6" transform="rotate(-38 44 58)" fill="#9b7b66" opacity="0.55"/>
+            <ellipse cx="66" cy="40" rx="12" ry="6" transform="rotate(-20 66 40)" fill="#9b7b66" opacity="0.55"/>
+            <g transform="translate(26,28)">
+              <ellipse cx="0" cy="-11" rx="7" ry="11" fill="#e5b8ad" opacity="0.9"/>
+              <ellipse cx="11" cy="-3" rx="11" ry="7" fill="#d9a397" opacity="0.9"/>
+              <ellipse cx="7" cy="10" rx="7" ry="11" fill="#e5b8ad" opacity="0.9"/>
+              <ellipse cx="-8" cy="9" rx="11" ry="7" fill="#cfa094" opacity="0.9"/>
+              <ellipse cx="-11" cy="-4" rx="7" ry="11" fill="#e5b8ad" opacity="0.9"/>
+              <circle cx="0" cy="0" r="5" fill="#f3d8b8"/>
+            </g>
+          </svg>
+
+        <div style="position:relative;z-index:1;text-align:center;border-bottom:1px dashed rgba(207,163,114,0.35);padding-bottom:10px;">
+          <img src="./logo.jpg" alt="ملك ستور" style="width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid #cfa372;margin-bottom:6px;" onerror="this.style.display='none'" />
+          <div style="font-size:1.3rem;font-weight:800;color:#f6dec0;">ملك ستور</div>
+          <div style="font-size:0.84rem;color:#e5b8ad;font-weight:700;">حلوه انتي مثل الكوت • تفاصيل طلبج</div>
+
+          <!-- Delicate ribbon bow accent -->
+          <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:5px 0 3px;">
+            <span style="flex:1;max-width:86px;height:1px;background:linear-gradient(90deg,transparent,rgba(229,184,173,0.65));"></span>
+            <svg viewBox="0 0 90 36" style="width:66px;height:26px;" aria-hidden="true">
+              <path d="M45 18 C34 7, 15 5, 11 17 C8 27, 26 30, 45 18 Z" fill="#dfa99e" opacity="0.92"/>
+              <path d="M45 18 C56 7, 75 5, 79 17 C82 27, 64 30, 45 18 Z" fill="#cfa372" opacity="0.9"/>
+              <path d="M42 21 L29 34 L36 34 L45 24 Z" fill="#dfa99e" opacity="0.88"/>
+              <path d="M48 21 L61 34 L54 34 L45 24 Z" fill="#cfa372" opacity="0.88"/>
+              <rect x="40" y="13" width="10" height="10" rx="4" fill="#f3d8b8"/>
+            </svg>
+            <span style="flex:1;max-width:86px;height:1px;background:linear-gradient(270deg,transparent,rgba(229,184,173,0.65));"></span>
+          </div>
+
+          <div id="invMeta" style="font-size:0.72rem;color:#b3a89d;margin-top:2px;"></div>
+        </div>
+
+        <div class="inv-table-wrap" style="position:relative;z-index:1;width:100%;overflow-x:auto;border-radius:12px;border:1px solid rgba(207,163,114,0.28);">
+          <table class="inv-table" style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:0.78rem;">
+            <colgroup>
+              <col style="width:34%;" />
+              <col style="width:14%;" />
+              <col style="width:11%;" />
+              <col style="width:20%;" />
+              <col style="width:21%;" />
+            </colgroup>
+            <thead>
+              <tr style="background:rgba(207,163,114,0.2);color:#f6dec0;">
+                <th style="padding:8px 6px;border-bottom:1px solid rgba(207,163,114,0.28);text-align:right;">الصنف</th>
+                <th style="padding:8px 4px;border-bottom:1px solid rgba(207,163,114,0.28);text-align:center;">القياس</th>
+                <th style="padding:8px 4px;border-bottom:1px solid rgba(207,163,114,0.28);text-align:center;">العدد</th>
+                <th style="padding:8px 4px;border-bottom:1px solid rgba(207,163,114,0.28);text-align:center;">السعر</th>
+                <th style="padding:8px 6px;border-bottom:1px solid rgba(207,163,114,0.28);text-align:left;">المجموع</th>
+              </tr>
+            </thead>
+            <tbody id="invRows"></tbody>
+          </table>
+        </div>
+
+        <div id="invSummary" style="position:relative;z-index:1;background:rgba(207,163,114,0.08);border:1px solid rgba(207,163,114,0.25);border-radius:14px;padding:12px;font-size:0.86rem;line-height:1.85;"></div>
+
+        <div style="position:relative;z-index:1;text-align:center;color:#f3d8b8;font-size:0.84rem;font-weight:700;padding-top:2px;">
+          <!-- Delicate ribbon bow accent -->
+          <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 3px;">
+            <span style="flex:1;max-width:86px;height:1px;background:linear-gradient(90deg,transparent,rgba(229,184,173,0.65));"></span>
+            <svg viewBox="0 0 90 36" style="width:66px;height:26px;" aria-hidden="true">
+              <path d="M45 18 C34 7, 15 5, 11 17 C8 27, 26 30, 45 18 Z" fill="#dfa99e" opacity="0.92"/>
+              <path d="M45 18 C56 7, 75 5, 79 17 C82 27, 64 30, 45 18 Z" fill="#cfa372" opacity="0.9"/>
+              <path d="M42 21 L29 34 L36 34 L45 24 Z" fill="#dfa99e" opacity="0.88"/>
+              <path d="M48 21 L61 34 L54 34 L45 24 Z" fill="#cfa372" opacity="0.88"/>
+              <rect x="40" y="13" width="10" height="10" rx="4" fill="#f3d8b8"/>
+            </svg>
+            <span style="flex:1;max-width:86px;height:1px;background:linear-gradient(270deg,transparent,rgba(229,184,173,0.65));"></span>
+          </div>
+          شكراً لثقتج واختيارج ملك ستور • تتهنّين بمشترياتج
+        </div>
+      </div>
+
+      <div class="inv-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+        <button type="button" id="printInvoiceBtn" style="flex:1;border:none;border-radius:12px;background:linear-gradient(135deg,#e7c69c,#b5844e);color:#120f0d;padding:11px;font-weight:800;cursor:pointer;">طباعة</button>
+        <button type="button" id="waInvoiceBtn" style="flex:1;border:none;border-radius:12px;background:#15803d;color:#fff;padding:11px;font-weight:800;cursor:pointer;">إرسال واتساب</button>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    .inv-table th, .inv-table td {
+      border-right: 1px solid rgba(207,163,114,0.16);
+      border-bottom: 1px solid rgba(207,163,114,0.16);
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+    }
+    .inv-table th:last-child, .inv-table td:last-child { border-right: none; }
+    .inv-money { white-space: nowrap; font-variant-numeric: tabular-nums; direction: ltr; display: inline-block; }
+    .inv-cur { display: block; font-size: 0.65rem; color: #c7bbb0; direction: rtl; }
+    @media (min-width: 520px) {
+      .inv-table { font-size: 0.85rem !important; }
+      .inv-cur { display: inline; font-size: 0.78rem; margin-right: 3px; }
+    }
+    @media print {
+      body > *:not(#invoiceModal) { display: none !important; }
+      #invoiceModal { display: block !important; position: static !important; background: #fff !important; padding: 0 !important; }
+      #invoiceModal .modal { max-width: 100% !important; border: none !important; box-shadow: none !important; }
+      #invoiceModal .head-row, #invoiceModal .inv-actions { display: none !important; }
+      #invoiceSheet { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+
 </body>
 </html>
